@@ -1,0 +1,128 @@
+# Generate sitemaps with ease
+
+[![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
+
+This package can generate a sitemap without you having to add URLs to it manually. This works by crawling your entire site.
+
+```rust
+use spatie_sitemap::SitemapGenerator;
+# use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
+# #[tokio::main]
+# async fn main() -> Result<(), Box<dyn std::error::Error>> {
+# let output = tempfile::tempdir()?;
+# let path = output.path().join("sitemap.xml");
+# let fetcher = FakeFetcher::new().route("https://example.com/", FakeResponse::html("Home"));
+
+SitemapGenerator::new("https://example.com")?
+#   .configure_crawler(|crawler| Ok(crawler.fetcher(fetcher).respect_robots(false)))
+    .write_to_file(&path).await?;
+# assert!(path.exists());
+# Ok(())
+# }
+```
+
+You can also create your sitemap manually:
+
+```rust
+use chrono::{Duration, Utc};
+use spatie_sitemap::{Sitemap, tags::Url};
+# let output = tempfile::tempdir()?;
+# let path = output.path().join("sitemap.xml");
+
+Sitemap::new("https://example.com")?
+    .add(Url::new("/home")
+        .set_last_modification_date(Utc::now() - Duration::days(1)))
+    .write_to_file(&path)?;
+# assert!(std::fs::read_to_string(path)?.contains("https://example.com/home"));
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Or you can have the best of both worlds by generating a sitemap and then adding more links to it:
+
+```rust
+use chrono::{Duration, Utc};
+use spatie_sitemap::{SitemapGenerator, tags::Url};
+# use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
+# #[tokio::main]
+# async fn main() -> Result<(), Box<dyn std::error::Error>> {
+# let output = tempfile::tempdir()?;
+# let path = output.path().join("sitemap.xml");
+# let fetcher = FakeFetcher::new().route("https://example.com/", FakeResponse::html("Home"));
+
+SitemapGenerator::new("https://example.com")?
+#   .configure_crawler(|crawler| Ok(crawler.fetcher(fetcher).respect_robots(false)))
+    .get_sitemap().await?
+    .add(Url::new("/extra-page")
+        .set_last_modification_date(Utc::now() - Duration::days(1)))
+    .write_to_file(&path)?;
+# assert!(std::fs::read_to_string(path)?.contains("https://example.com/extra-page"));
+# Ok(())
+# }
+```
+
+## Splitting a crawl into multiple sitemaps
+
+Sometimes you want the crawled URLs grouped into separate sitemap files (for example one for your blog and one for the rest of the site). This makes it easier to track indexing coverage per section in Google Search Console.
+
+Pass a closure to `write_grouped_to_file`. It receives each `Url` and returns `Some(path)` for the file that URL belongs in.
+
+```rust
+use spatie_sitemap::SitemapGenerator;
+# use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
+# #[tokio::main]
+# async fn main() -> Result<(), Box<dyn std::error::Error>> {
+# let output = tempfile::tempdir()?;
+# let public = output.path();
+# let fetcher = FakeFetcher::new().route("https://example.com/", FakeResponse::html("Home"));
+
+SitemapGenerator::new("https://example.com")?
+#   .configure_crawler(|crawler| Ok(crawler.fetcher(fetcher).respect_robots(false)))
+    .write_grouped_to_file(|url| Some(if url.path().starts_with("/blog") {
+        public.join("sitemap-blog.xml")
+    } else {
+        public.join("sitemap-pages.xml")
+    })).await?;
+# assert!(public.join("sitemap-pages.xml").exists());
+# Ok(())
+# }
+```
+
+Returning `None` from the closure leaves that URL out of every sitemap.
+
+By default no sitemap index is written. Call `sitemap_index_path` and set `public_directory` to also generate an index that references each written sitemap. When you combine this with `max_tags_per_sitemap`, a group that exceeds the limit is split further into numbered files, each listed in the index. See [Grouping URLs into multiple sitemaps](docs/creating-sitemaps/grouping-urls-into-multiple-sitemaps.md).
+
+You can also add your models directly by implementing the `Sitemapable` trait. See [Sitemapable models](docs/adding-content-to-urls/sitemapable-models.md).
+
+## Support us
+
+We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
+
+We highly appreciate you sending us a postcard from your hometown, mentioning which of our package(s) you are using. You'll find our address on [our contact page](https://spatie.be/about-us). We publish all received postcards on [our virtual postcard wall](https://spatie.be/open-source/postcards).
+
+## Documentation
+
+Start with [Installation & setup](docs/installation-setup.md) or read the [full guide](docs/introduction.md). See [PARITY.md](PARITY.md) for API differences and runtime requirements.
+
+## Testing
+
+Run `./.agents/setup`, then `./scripts/check` for formatting, strict Clippy, tests, executable documentation, rustdoc and dependency auditing. Run `./scripts/check-msrv` to test on Rust 1.89.
+
+## Changelog
+
+This package has no published releases.
+
+## Contributing
+
+Please see [CONTRIBUTING](https://github.com/spatie/.github/blob/main/CONTRIBUTING.md) for details.
+
+## Security
+
+If you've found a bug regarding security please mail [security@spatie.be](mailto:security@spatie.be) instead of using the issue tracker.
+
+## Credits
+
+- [Freek Van der Herten](https://github.com/freekmurze)
+
+## License
+
+The MIT License (MIT). Please see [License File](LICENSE.md) for more information.

@@ -1,0 +1,30 @@
+[package]
+name = "spatie-sitemap"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Create and generate XML sitemaps with ease"
+license = "MIT"
+publish = false
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+spatie-crawler = "0.2.0"
+spatie-laravel-contracts = { path = "framework/crates/contracts" }
+thiserror = "2"
+url = "2"
+
+[dev-dependencies]
+roxmltree = "0.20"
+spatie-laravel-standin = { path = "framework/crates/standin" }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "sync"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+strip = true
