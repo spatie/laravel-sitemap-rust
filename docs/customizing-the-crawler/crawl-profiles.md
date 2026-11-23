@@ -12,11 +12,16 @@ struct CustomCrawlProfile;
 
 impl CrawlPolicy for CustomCrawlProfile {
     fn should_crawl(&self, url: &url::Url) -> bool {
-        url.host_str() == Some("example.com") && url.path() == "/"
+        if url.host_str() != Some("localhost") {
+            return false;
+        }
+
+        url.path() == "/"
     }
 }
-# assert!(CustomCrawlProfile.should_crawl(&url::Url::parse("https://example.com/").unwrap()));
-# assert!(!CustomCrawlProfile.should_crawl(&url::Url::parse("https://example.com/blog").unwrap()));
+# assert!(CustomCrawlProfile.should_crawl(&url::Url::parse("http://localhost/").unwrap()));
+# assert!(!CustomCrawlProfile.should_crawl(&url::Url::parse("http://localhost/blog").unwrap()));
+# assert!(!CustomCrawlProfile.should_crawl(&url::Url::parse("https://example.com/").unwrap()));
 ```
 
 Register your `CustomCrawlProfile` with `crawl_profile`:
@@ -27,7 +32,7 @@ use spatie_sitemap::SitemapGenerator;
 # struct CustomCrawlProfile;
 # impl CrawlPolicy for CustomCrawlProfile {
 #     fn should_crawl(&self, url: &url::Url) -> bool {
-#         url.host_str() == Some("example.com") && url.path() == "/"
+#         url.host_str() == Some("localhost") && url.path() == "/"
 #     }
 # }
 

@@ -41,9 +41,10 @@ You can check if the index contains a specific sitemap and retrieve it:
 # use spatie_sitemap::SitemapIndex;
 # let mut sitemap_index = SitemapIndex::new("https://example.com")?;
 # sitemap_index.add("/pages_sitemap.xml");
-assert!(sitemap_index.has_sitemap("/pages_sitemap.xml"));
-let sitemap = sitemap_index.get_sitemap("/pages_sitemap.xml"); // Some(&Sitemap) or None
-# assert_eq!(sitemap.unwrap().url, "/pages_sitemap.xml");
+sitemap_index.has_sitemap("/pages_sitemap.xml"); // returns true or false
+sitemap_index.get_sitemap("/pages_sitemap.xml"); // returns Some(&Sitemap) or None
+# assert!(sitemap_index.has_sitemap("/pages_sitemap.xml"));
+# assert_eq!(sitemap_index.get_sitemap("/pages_sitemap.xml").unwrap().url, "/pages_sitemap.xml");
 # Ok::<(), spatie_sitemap::Error>(())
 ```
 

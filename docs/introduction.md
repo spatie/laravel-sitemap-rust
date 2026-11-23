@@ -66,31 +66,49 @@ You can also add your models directly by implementing the `Sitemapable` trait.
 ```rust
 use spatie_sitemap::{Sitemapable, tags::Url};
 
-struct Post { id: u64 }
+struct Post { slug: String }
 
 impl Sitemapable for Post {
     fn to_sitemap_tag(&self) -> Vec<Url> {
-        vec![format!("/blog/{}", self.id).into()]
+        vec![format!("/blog/{}", self.slug).into()]
     }
 }
-# assert_eq!(Post { id: 1 }.to_sitemap_tag()[0].url, "/blog/1");
+# assert_eq!(Post { slug: "hello".into() }.to_sitemap_tag()[0].url, "/blog/hello");
 ```
 
 Now you can add a single post model to the sitemap or even a whole collection.
 
 ```rust
 use spatie_sitemap::Sitemap;
+use spatie_laravel_contracts::database::Query;
 # use spatie_sitemap::{Sitemapable, tags::Url};
-# struct Post { id: u64 }
-# impl Sitemapable for Post {
-#     fn to_sitemap_tag(&self) -> Vec<Url> { vec![format!("/blog/{}", self.id).into()] }
+# use spatie_laravel_contracts::database::{Database, Model, Models, Table, Column, ColumnType};
+# use spatie_laravel_standin::{adapters::LocalEvents, database::SqliteDatabase};
+# #[derive(serde::Serialize, serde::Deserialize)]
+# struct Post { id: Option<i64>, slug: String }
+# impl Model for Post {
+#     const TABLE: &'static str = "posts";
+#     fn id(&self) -> Option<i64> { self.id }
+#     fn set_id(&mut self, id: i64) { self.id = Some(id); }
 # }
-# let posts = [Post { id: 1 }, Post { id: 2 }];
-# let post = &posts[0];
+# impl Sitemapable for Post {
+#     fn to_sitemap_tag(&self) -> Vec<Url> { vec![format!("/blog/{}", self.slug).into()] }
+# }
+# let mut database = SqliteDatabase::memory()?;
+# database.create_table(&Table {
+#     name: "posts".into(),
+#     columns: vec![Column { name: "slug".into(), kind: ColumnType::Text, nullable: false }],
+#     unique: vec![],
+# })?;
+# let events = LocalEvents::default();
+# let mut posts = Models::<Post>::new(&mut database, &events);
+# let mut post = Post { id: None, slug: "first-post".into() };
+# posts.save(&mut post)?;
+# posts.save(&mut Post { id: None, slug: "second-post".into() })?;
 
 Sitemap::new("https://example.com")?
-    .add_sitemapable(post)
-    .add_models(&posts);
+    .add_sitemapable(&post)
+    .add_models(&posts.query(&Query::default())?);
 # Ok::<(), spatie_sitemap::Error>(())
 ```
 

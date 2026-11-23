@@ -89,9 +89,50 @@ SitemapGenerator::new("https://example.com")?
 
 Returning `None` from the closure leaves that URL out of every sitemap.
 
-By default no sitemap index is written. Call `sitemap_index_path` and set `public_directory` to also generate an index that references each written sitemap. When you combine this with `max_tags_per_sitemap`, a group that exceeds the limit is split further into numbered files, each listed in the index. See [Grouping URLs into multiple sitemaps](docs/creating-sitemaps/grouping-urls-into-multiple-sitemaps.md).
+By default no sitemap index is written. Call `sitemap_index_path` and set `public_directory` to also generate an index that references each written sitemap.
 
-You can also add your models directly by implementing the `Sitemapable` trait. See [Sitemapable models](docs/adding-content-to-urls/sitemapable-models.md).
+```rust
+# use spatie_sitemap::SitemapGenerator;
+# use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
+# #[tokio::main]
+# async fn main() -> Result<(), Box<dyn std::error::Error>> {
+# let output = tempfile::tempdir()?;
+# let public = output.path();
+# let fetcher = FakeFetcher::new()
+#     .route("https://example.com/", FakeResponse::html("<a href='/blog/post'>Post</a>"))
+#     .route("https://example.com/blog/post", FakeResponse::html("Post"));
+SitemapGenerator::new("https://example.com")?
+#   .configure_crawler(|crawler| Ok(crawler.fetcher(fetcher).respect_robots(false)))
+    .public_directory(public)
+    .sitemap_index_path(public.join("sitemap.xml"))
+    .write_grouped_to_file(|url| Some(if url.path().starts_with("/blog") {
+        public.join("sitemap-blog.xml")
+    } else {
+        public.join("sitemap-pages.xml")
+    })).await?;
+# let xml = std::fs::read_to_string(public.join("sitemap.xml"))?;
+# assert!(xml.contains("https://example.com/sitemap-blog.xml"));
+# assert!(xml.contains("https://example.com/sitemap-pages.xml"));
+# Ok(())
+# }
+```
+
+When you combine this with `max_tags_per_sitemap`, a group that exceeds the limit is split further into numbered files (`sitemap-blog_0.xml`, `sitemap-blog_1.xml`), each listed in the index.
+
+You can also add your models directly by implementing the `Sitemapable` trait.
+
+```rust
+use spatie_sitemap::{Sitemapable, tags::Url};
+
+struct Post { slug: String }
+
+impl Sitemapable for Post {
+    fn to_sitemap_tag(&self) -> Vec<Url> {
+        vec![format!("/blog/{}", self.slug).into()]
+    }
+}
+# assert_eq!(Post { slug: "hello".into() }.to_sitemap_tag()[0].url, "/blog/hello");
+```
 
 ## Support us
 

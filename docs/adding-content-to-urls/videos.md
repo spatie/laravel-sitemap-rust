@@ -41,6 +41,7 @@ let options = [
 ].into();
 let allow_options = [("platform".into(), Video::OPTION_PLATFORM_MOBILE.into())].into();
 let deny_options = [("restriction".into(), "CA".into())].into();
+let tags = ["cooking", "recipes"];
 
 Sitemap::new("https://example.com")?
     .add(Url::new("https://example.com")
@@ -56,8 +57,11 @@ Sitemap::new("https://example.com")?
             .set_options(options)
             .set_allow(allow_options)
             .set_deny(deny_options)
-            .set_tags(["cooking", "recipes"])))
+            .set_tags(tags)))
     .write_to_file(&sitemap_path)?;
-# assert!(std::fs::read_to_string(sitemap_path)?.contains("relationship=\"allow\">mobile"));
+# let xml = std::fs::read_to_string(sitemap_path)?;
+# assert!(xml.contains("relationship=\"allow\">mobile"));
+# assert!(xml.contains("<video:tag>cooking</video:tag>"));
+# assert!(xml.contains("<video:tag>recipes</video:tag>"));
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
