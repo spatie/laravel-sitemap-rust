@@ -5,6 +5,12 @@ edition = "2024"
 rust-version = "1.89"
 description = "Create and generate XML sitemaps with ease"
 license = "MIT"
+authors = ["Spatie <info@spatie.be>"]
+repository = "https://github.com/spatie/laravel-sitemap-rust"
+documentation = "https://github.com/spatie/laravel-sitemap-rust/tree/main/docs"
+readme = "README.md"
+keywords = ["spatie", "sitemap", "xml", "seo"]
+categories = ["web-programming"]
 publish = false
 
 [dependencies]
