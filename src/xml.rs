@@ -16,7 +16,7 @@ pub(crate) fn base_url(value: &str) -> Result<String> {
             "base URL must be HTTP(S), without credentials, query or fragment".into(),
         ));
     }
-    Ok(value.trim_end_matches('/').into())
+    Ok(parsed.as_str().trim_end_matches('/').into())
 }
 
 fn absolute(base: &str, value: &str) -> String {

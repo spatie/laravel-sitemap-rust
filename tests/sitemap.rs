@@ -57,6 +57,25 @@ fn manual_urls_models_deduplication_lookup_and_case_sensitive_sort() -> Result {
 }
 
 #[test]
+fn base_urls_are_normalized_before_resolving_relative_entries() -> Result {
+    let base = " HTTPS://EXAMPLE.COM/my app/ ";
+    let expected = ["https://example.com/my%20app/page"];
+    assert_eq!(
+        values(&Sitemap::new(base)?.add("/page").render()?, SITEMAP, "loc"),
+        expected
+    );
+    assert_eq!(
+        values(
+            &SitemapIndex::new(base)?.add("/page").render()?,
+            SITEMAP,
+            "loc"
+        ),
+        expected
+    );
+    Ok(())
+}
+
+#[test]
 fn empty_documents_and_responses_have_correct_namespaces_and_bytes() -> Result {
     let sitemap = Sitemap::new(BASE)?;
     let index = SitemapIndex::new(BASE)?;
