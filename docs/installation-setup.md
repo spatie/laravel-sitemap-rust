@@ -47,4 +47,4 @@ let sitemap = resolve::<Sitemap>(app.container())?;
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-See [PARITY.md](https://github.com/spatie/laravel-sitemap-rust/blob/main/PARITY.md) for runtime requirements and differences from the PHP API.
+Register the service provider once during application boot. Supply the configured runtime and database adapters explicitly.
