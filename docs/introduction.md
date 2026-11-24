@@ -114,4 +114,4 @@ Sitemap::new("https://example.com")?
 
 ## We got badges
 
-[![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](../LICENSE.md)
+[![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](https://github.com/spatie/laravel-sitemap-rust/blob/main/LICENSE.md)
