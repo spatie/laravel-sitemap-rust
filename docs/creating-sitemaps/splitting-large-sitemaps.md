@@ -45,3 +45,5 @@ Sitemap::new("https://example.com")?
 ```
 
 If the number of URLs is within the limit, a single sitemap file will be written as normal.
+
+Splitting limits the number of entries per written file, not memory use or uncompressed XML bytes. The sitemap remains in memory. `get_sitemap` returns every accepted URL, and `render` and HTTP responses produce one URL set; only file and disk writes split the output. Writes are not transactional, and old chunk files are not deleted automatically.

@@ -8,7 +8,7 @@ mod xml;
 
 pub use document::{Sitemap, SitemapIndex, Sitemapable};
 pub use generator::SitemapGenerator;
-pub use integration::{SitemapConfig, SitemapServiceProvider};
+pub use integration::{SitemapConfig, service_provider};
 pub use laravel::http::{IntoResponse, Response};
 pub use spatie_crawler;
 

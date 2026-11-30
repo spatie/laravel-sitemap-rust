@@ -1,13 +1,16 @@
 use laravel::{
     Application,
+    config::database::ConnectionConfig,
     console::{Console, clap, command},
+    db::sqlx::sqlite::SqliteConnectOptions,
     model::model,
     storage,
     testing::{MakesConsoleRequests, MakesHttpRequests},
 };
 use roxmltree::Document;
 use spatie_sitemap::{
-    Sitemap, SitemapConfig, SitemapGenerator, SitemapIndex, SitemapServiceProvider, Sitemapable,
+    Sitemap, SitemapConfig, SitemapGenerator, SitemapIndex, Sitemapable, service_provider,
+    spatie_crawler::{FakeFetcher, FakeResponse},
     tags::Url,
 };
 use std::sync::Arc;
@@ -23,13 +26,13 @@ fn locations(xml: &str) -> Vec<String> {
         .collect()
 }
 
-#[tokio::test]
+#[laravel::test]
 async fn provider_uses_final_typed_config_and_transient_services() -> laravel::Result<()> {
     let root = tempfile::tempdir()?;
     let app = Application::configure()
         .for_testing(root.path())
         .with_providers(|providers| {
-            providers.add(SitemapServiceProvider);
+            providers.add(service_provider());
         })
         .with_config(|config, _| {
             config.app.url = BASE.into();
@@ -59,19 +62,172 @@ async fn provider_uses_final_typed_config_and_transient_services() -> laravel::R
     Ok(())
 }
 
-#[tokio::test]
+#[laravel::test]
 async fn invalid_application_url_prevents_boot() {
     let root = tempfile::tempdir().unwrap();
     let app = Application::configure()
         .for_testing(root.path())
         .with_providers(|providers| {
-            providers.add(SitemapServiceProvider);
+            providers.add(service_provider());
         })
         .with_config(|config, _| {
             config.app.url = "https://example.com?query=1".into();
         })
         .create();
     assert!(app.boot().await.is_err());
+}
+
+#[laravel::test]
+fn provider_reads_validated_environment_before_application_overrides() -> laravel::Result<()> {
+    let root = tempfile::tempdir()?;
+    let app = Application::configure()
+        .for_testing(root.path())
+        .with_envs([
+            ("SITEMAP_EXECUTE_JAVASCRIPT", "true"),
+            ("SITEMAP_CHROME_BINARY_PATH", "/opt/chrome"),
+            ("SITEMAP_REQUEST_TIMEOUT_SECONDS", "17"),
+            ("SITEMAP_CONNECT_TIMEOUT_SECONDS", "3"),
+            ("SITEMAP_ALLOW_PRIVATE_NETWORKS", "yes"),
+            ("SITEMAP_PUBLIC_DIRECTORY", "custom-public"),
+        ])
+        .with_providers(|providers| {
+            providers.add(service_provider());
+        })
+        .with_config(|config, _| {
+            config
+                .section_mut::<SitemapConfig>()
+                .request_timeout_seconds = 23;
+        })
+        .create();
+    let config = app.config().section::<SitemapConfig>();
+    assert!(config.execute_javascript);
+    assert_eq!(
+        config.chrome_binary_path.as_deref(),
+        Some(std::path::Path::new("/opt/chrome"))
+    );
+    assert_eq!(config.request_timeout_seconds, 23);
+    assert_eq!(config.connect_timeout_seconds, 3);
+    assert!(config.allow_private_networks);
+    assert_eq!(
+        config.public_directory,
+        std::path::Path::new("custom-public")
+    );
+    for (key, value) in [
+        ("SITEMAP_EXECUTE_JAVASCRIPT", "maybe"),
+        ("SITEMAP_REQUEST_TIMEOUT_SECONDS", "-1"),
+        ("SITEMAP_CONNECT_TIMEOUT_SECONDS", "not-seconds"),
+        ("SITEMAP_ALLOW_PRIVATE_NETWORKS", "sometimes"),
+    ] {
+        let result = Application::configure()
+            .for_testing(root.path())
+            .with_env(key, value)
+            .with_providers(|providers| {
+                providers.add(service_provider());
+            })
+            .try_create();
+        let error = result.expect_err("invalid environment must fail startup");
+        assert!(error.to_string().contains(key), "{error}");
+    }
+    Ok(())
+}
+
+#[laravel::test]
+async fn application_can_override_the_generator_with_a_custom_crawl_profile() -> laravel::Result<()>
+{
+    let root = tempfile::tempdir()?;
+    let app = Application::configure()
+        .for_testing(root.path())
+        .with_providers(|providers| {
+            providers.add(service_provider());
+        })
+        .with_config(|config, _| {
+            config.app.url = "https://example.com".into();
+        })
+        .with_services(|services| {
+            services.bind(|app| async move {
+                let fetcher = FakeFetcher::new()
+                    .route(
+                        "https://example.com/",
+                        FakeResponse::html("<a href='/excluded'>No</a>"),
+                    )
+                    .route(
+                        "https://example.com/excluded",
+                        FakeResponse::html("Excluded"),
+                    );
+                Ok(
+                    SitemapGenerator::from_config(app.config(), &app.config().app.url)?
+                        .crawl_profile(|url: &url::Url| url.path() == "/")
+                        .has_crawled(|url, _| Some(url.set_priority(0.4)))
+                        .configure_crawler(move |crawler| {
+                            Ok(crawler.fetcher(fetcher).respect_robots(false))
+                        }),
+                )
+            });
+        })
+        .create();
+    app.boot().await?;
+    for _ in 0..2 {
+        let generator: Arc<SitemapGenerator> = app.resolve::<SitemapGenerator>().await.into();
+        let generator = Arc::try_unwrap(generator)
+            .unwrap_or_else(|_| panic!("generator binding must remain transient"));
+        let sitemap = generator.get_sitemap().await?;
+        assert_eq!(locations(&sitemap.render()?), ["https://example.com/"]);
+        assert_eq!(sitemap.get_tags()[0].priority, Some(0.4));
+    }
+    Ok(())
+}
+
+fn application() -> Application {
+    Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_providers(|providers| {
+            providers.add(service_provider());
+        })
+        .with_config(|config, _| {
+            config.app.url = BASE.into();
+        })
+        .create()
+}
+
+// Ported from SitemapTest and SitemapIndexTest's Storage::fake disk writes.
+#[laravel::test(app = application)]
+async fn fake_disks_receive_split_sitemaps_and_indexes(_app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("public")?;
+    let mut sitemap = Sitemap::new(BASE)?;
+    sitemap
+        .add_all(["/one", "/two", "/three"])
+        .max_tags_per_sitemap(2);
+    sitemap
+        .write_to_disk(&storage::disk("public")?, "maps/sitemap.xml")
+        .await?;
+    for (path, expected) in [
+        (
+            "maps/sitemap.xml",
+            vec![
+                format!("{BASE}/maps/sitemap_0.xml"),
+                format!("{BASE}/maps/sitemap_1.xml"),
+            ],
+        ),
+        (
+            "maps/sitemap_0.xml",
+            vec![format!("{BASE}/one"), format!("{BASE}/two")],
+        ),
+        ("maps/sitemap_1.xml", vec![format!("{BASE}/three")]),
+    ] {
+        disk.assert_exists(path).await;
+        assert_eq!(
+            locations(&String::from_utf8(disk.get(path).await?.to_vec())?),
+            expected
+        );
+    }
+    let mut index = SitemapIndex::new(BASE)?;
+    index.add("/maps/sitemap.xml");
+    index
+        .write_to_disk(&storage::disk("public")?, "index.xml")
+        .await?;
+    disk.assert_contents("index.xml", index.render()?).await;
+    disk.assert_missing("sitemap.xml").await;
+    Ok(())
 }
 
 async fn sitemap_route() -> laravel::Result<Sitemap> {
@@ -92,7 +248,7 @@ async fn invalid_sitemap_route() -> laravel::Result<Sitemap> {
     Ok(sitemap)
 }
 
-#[tokio::test]
+#[laravel::test]
 async fn routes_return_xml_documents_and_render_errors_become_http_failures() -> laravel::Result<()>
 {
     let root = tempfile::tempdir()?;
@@ -122,7 +278,7 @@ async fn routes_return_xml_documents_and_render_errors_become_http_failures() ->
     Ok(())
 }
 
-#[tokio::test]
+#[laravel::test]
 async fn real_disks_write_split_documents_and_enforce_their_access_policy() -> laravel::Result<()> {
     let root = tempfile::tempdir()?;
     let app = Application::configure().for_testing(root.path()).create();
@@ -230,32 +386,39 @@ impl GenerateSitemap {
     }
 }
 
-#[tokio::test]
+#[laravel::test]
 async fn console_generates_a_served_sitemap_from_real_sqlite_models() -> laravel::Result<()> {
     let root = tempfile::tempdir()?;
+    // SQLx's URL serialization requires forward slashes in Windows drive paths.
+    let filename = root
+        .path()
+        .join("sitemap")
+        .to_string_lossy()
+        .replace('\\', "/");
     let app = Application::configure()
         .for_testing(root.path())
         .with_env("DB_CONNECTION", "sqlite")
-        .with_env("DATABASE_URL", "sqlite::memory:")
+        .with_migrations(laravel::db::migrations!("tests/fixtures/migrations"))
+        .refresh_database()
         .with_providers(|providers| {
-            providers.add(SitemapServiceProvider);
+            providers.add(service_provider());
         })
-        .with_config(|config, _| {
+        .with_config(move |config, _| {
             config.app.url = BASE.into();
+            config.database.add_connection(
+                "sqlite",
+                ConnectionConfig::sqlite(
+                    SqliteConnectOptions::new()
+                        .filename(filename)
+                        .in_memory(true),
+                ),
+            );
         })
         .with_commands(|commands, _| {
             commands.add::<GenerateSitemap>();
         })
         .create();
     app.scope(async || {
-        laravel::db::connection("sqlite")?
-            .schema()
-            .create("posts", |table| {
-                table.id();
-                table.string("slug");
-                table.boolean("published");
-            })
-            .await?;
         Post::create().slug("first-post").published(true).await?;
         Post::create().slug("draft").published(false).await?;
         Post::create().slug("last-post").published(true).await?;
@@ -278,7 +441,7 @@ async fn console_generates_a_served_sitemap_from_real_sqlite_models() -> laravel
     Ok(())
 }
 
-#[tokio::test]
+#[laravel::test]
 async fn generator_crawls_real_framework_routes_over_http() -> laravel::Result<()> {
     let root = tempfile::tempdir()?;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
@@ -287,7 +450,7 @@ async fn generator_crawls_real_framework_routes_over_http() -> laravel::Result<(
     let app = Application::configure()
         .for_testing(root.path())
         .with_providers(|providers| {
-            providers.add(SitemapServiceProvider);
+            providers.add(service_provider());
         })
         .with_config(move |config, _| {
             config.app.url = configured_base;

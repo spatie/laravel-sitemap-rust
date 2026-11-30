@@ -112,3 +112,7 @@ let generator = SitemapGenerator::new("https://example.com")?
 Under the hood, headless Chromium is used to execute JavaScript. Install Chrome or Chromium on your system; no Node installation is needed.
 
 The package will make an educated guess as to where Chrome is installed on your system. You can also set `chrome_binary_path` in `SitemapConfig`.
+
+Only render trusted pages or run Chromium with isolated networking. Chromium can load resources outside the crawl profile's navigation scope; a profile is not a browser sandbox. The default renderer keeps Chromium's OS sandbox enabled.
+
+Private-network HTTP requests are disabled by default. Set `allow_private_networks` only for trusted local or intranet crawls. Individual HTTP failures are omitted from the sitemap; attach an `on_event` callback through `configure_crawler` to observe them. Invalid crawler configuration and crawl-wide failures return errors.

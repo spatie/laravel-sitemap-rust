@@ -31,6 +31,6 @@ SitemapIndex::new("https://example.com")?
 
 Laravel's default `public` disk stores files under `storage/app/public` and serves them under `/storage`. The `local` disk is private. Custom local disks use `config.filesystems.add_disk` with `LocalDisk::new(root)`, optionally followed by `.mount("/path").public()`.
 
-The framework has no per-file visibility setting. Choose the appropriate disk; the old `Visibility` argument has been removed. For S3, the bucket policy controls access, not object ACLs. The application must enable the framework's `s3` feature to use that driver.
+The framework has no per-file visibility setting. Choose the appropriate disk. For S3, the bucket policy controls access, not object ACLs. The application must enable the framework's `s3` feature to use that driver.
 
 When splitting a sitemap, chunk keys retain their directory (`maps/pages_0.xml`). Sitemap URLs resolve against the document's base URL. For the default public disk, use a base ending in `/storage` if those URLs should point at its mount. Indexes are written after chunks, but writes are not transactional and old chunks are not deleted.
