@@ -3,56 +3,51 @@ title: Scheduled generation
 weight: 1
 ---
 
-Your site will probably be updated from time to time. In order to let your sitemap reflect these changes, you can run the generator periodically.
-
-You could set up a command much like this one:
+Register an async application command with Laravel's console and scheduler. Do not create a nested Tokio runtime:
 
 ```rust
-use spatie_laravel_contracts::{Command, CommandOutput, Error, Result, Runtime, resolve};
-use spatie_sitemap::{SitemapConfig, SitemapGenerator};
+use laravel::{Application, console::{Console, clap, command}};
+use spatie_sitemap::{SitemapConfig, SitemapGenerator, SitemapServiceProvider};
 # use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
 
+#[derive(clap::Parser)]
+#[command(name = "sitemap:generate")]
 struct GenerateSitemap;
 
-impl Command for GenerateSitemap {
-    fn name(&self) -> &'static str {
-        "sitemap:generate"
-    }
-
-    fn run(&self, app: &dyn Runtime, _args: &[String]) -> Result<CommandOutput> {
-        let url = app.config().get("app.url")
-            .ok_or_else(|| Error::NotFound("app.url".into()))?;
-        let url: String = serde_json::from_value(url)?;
-        let public = &resolve::<SitemapConfig>(app.container())?.public_directory;
-
-        tokio::runtime::Runtime::new()
-            .map_err(|error| Error::Backend(error.to_string()))?
-            .block_on(async {
-                SitemapGenerator::from_runtime(app, url)?
-#                   .configure_crawler(|crawler| Ok(crawler.fetcher(FakeFetcher::new().route("https://example.com/", FakeResponse::html("Home"))).respect_robots(false)))
-                    .write_to_file(public.join("sitemap.xml")).await?;
-                Ok::<(), spatie_sitemap::Error>(())
-            })
-            .map_err(|error| Error::Backend(error.to_string()))?;
-
-        Ok(CommandOutput { exit_code: 0, stdout: String::new() })
+#[command]
+impl GenerateSitemap {
+    async fn handle(self, app: &Application, console: &mut Console) -> laravel::Result<()> {
+        let output = &app.config().section::<SitemapConfig>().public_directory;
+        SitemapGenerator::from_config(app.config(), &app.config().app.url)?
+#           .configure_crawler(|crawler| Ok(crawler.fetcher(FakeFetcher::new().route("https://example.com/", FakeResponse::html("Home"))).respect_robots(false)))
+            .write_to_file(output.join("sitemap.xml")).await?;
+        console.line("Sitemap generated");
+        Ok(())
     }
 }
-# use spatie_laravel_contracts::Config;
-# use spatie_laravel_standin::{Application, JsonConfig};
-# let output = tempfile::tempdir().unwrap();
-# let mut config = JsonConfig::default();
-# config.set("app.url", serde_json::json!("https://example.com")).unwrap();
-# config.set("sitemap.public_directory", serde_json::json!(output.path())).unwrap();
-# let mut app = Application::boot(config, &[&spatie_sitemap::SitemapServiceProvider]).unwrap();
-# app.commands_mut().register(std::sync::Arc::new(GenerateSitemap)).unwrap();
-# let result = app.run("sitemap:generate", &[]).unwrap();
-# assert_eq!(result.exit_code, 0);
-# assert!(std::fs::read_to_string(output.path().join("sitemap.xml")).unwrap().contains("https://example.com/"));
+
+# #[tokio::main]
+# async fn main() -> laravel::Result<()> {
+# use laravel::testing::MakesConsoleRequests;
+# let root = tempfile::tempdir()?;
+# std::fs::create_dir(root.path().join("public"))?;
+# let public = root.path().join("public");
+let app = Application::configure()
+#   .for_testing(root.path())
+    .with_providers(|providers| { providers.add(SitemapServiceProvider); })
+#   .with_config(move |config, _| {
+#       config.app.url = "https://example.com".into();
+#       config.section_mut::<SitemapConfig>().public_directory = public;
+#   })
+    .with_commands(|commands, _| { commands.add::<GenerateSitemap>(); })
+    .with_schedule(|schedule, _| {
+        schedule.command("sitemap:generate").daily_at("02:00");
+    })
+    .create();
+# app.command("sitemap:generate").await.assert_successful().assert_output_contains("Sitemap generated");
+# assert!(root.path().join("public/sitemap.xml").exists());
+# Ok(())
+# }
 ```
 
-That command can then be scheduled daily with your command runner:
-
-```cron
-0 0 * * * /path/to/your-command-runner sitemap:generate
-```
+Run the application's `schedule:run` command every minute in production, or `schedule:work` locally. Laravel runs the registered command when it is due. Make sure `public_directory` exists and points to the directory your web server serves.

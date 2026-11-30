@@ -1,5 +1,5 @@
-use crate::{Error, IntoResponse, Response, Result, Visibility, tags, xml};
-use spatie_laravel_contracts::Disk;
+use crate::{Error, IntoResponse, Response, Result, tags, xml};
+use laravel::storage::Disk;
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -99,23 +99,23 @@ impl Sitemap {
         Ok(self)
     }
 
-    pub fn write_to_disk(
-        &self,
-        disk: &mut dyn Disk,
-        path: &str,
-        visibility: Visibility,
-    ) -> Result<&Self> {
+    /// Write using the disk's configured access policy. Laravel has no per-file visibility.
+    pub async fn write_to_disk(&self, disk: &Disk, path: &str) -> laravel::Result<&Self> {
         for (path, xml) in self.files(Path::new(path), path, false)? {
-            disk.put_with_visibility(
+            disk.put(
                 &path
                     .to_str()
                     .ok_or_else(|| Error::Invalid("disk path must be UTF-8".into()))?
                     .replace('\\', "/"),
-                xml.as_bytes(),
-                visibility,
-            )?;
+                xml,
+            )
+            .await?;
         }
         Ok(self)
+    }
+
+    pub fn to_response(&self) -> Result<Response> {
+        Ok(response(self.render()?))
     }
 
     pub(crate) fn files(
@@ -193,37 +193,34 @@ impl SitemapIndex {
         std::fs::write(path, self.render()?)?;
         Ok(self)
     }
-    pub fn write_to_disk(
-        &self,
-        disk: &mut dyn Disk,
-        path: &str,
-        visibility: Visibility,
-    ) -> Result<&Self> {
-        disk.put_with_visibility(path, self.render()?.as_bytes(), visibility)?;
+    pub async fn write_to_disk(&self, disk: &Disk, path: &str) -> laravel::Result<&Self> {
+        disk.put(path, self.render()?).await?;
         Ok(self)
+    }
+
+    pub fn to_response(&self) -> Result<Response> {
+        Ok(response(self.render()?))
     }
 }
 
 impl IntoResponse for Sitemap {
-    type Error = Error;
-    fn to_response(&self) -> Result<Response> {
-        Ok(response(self.render()?))
+    fn into_response(self) -> Response {
+        self.to_response()
+            .map_err(laravel::Error::from)
+            .into_response()
     }
 }
 
 impl IntoResponse for SitemapIndex {
-    type Error = Error;
-    fn to_response(&self) -> Result<Response> {
-        Ok(response(self.render()?))
+    fn into_response(self) -> Response {
+        self.to_response()
+            .map_err(laravel::Error::from)
+            .into_response()
     }
 }
 
 fn response(xml: String) -> Response {
-    Response {
-        status: 200,
-        headers: [("content-type".into(), "text/xml".into())].into(),
-        body: xml.into_bytes(),
-    }
+    Response::new(xml).with_header("content-type", "text/xml")
 }
 
 pub(crate) fn chunk_path(path: &Path, number: usize) -> Result<PathBuf> {

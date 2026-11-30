@@ -15,14 +15,14 @@ cargo doc --locked --workspace --no-deps --all-features
 
 Set `RUSTDOCFLAGS` to `-D warnings` when running the documentation commands. In POSIX shells, prefix each command with `RUSTDOCFLAGS='-D warnings'`. In PowerShell, first run `$env:RUSTDOCFLAGS = '-D warnings'`.
 
-Run `./scripts/check` for the package-specific checks, including executable documentation examples. CI also runs the same Cargo checks from the bundled `framework/` workspace.
+Run `./scripts/check` for the package checks, including executable documentation examples. Integration tests use the published framework, not a local stand-in. They cover real routes and XML responses, disk writes and public/private downloads, console execution with SQLite models, and crawling a real application over HTTP.
 
 Check the minimum supported Rust version:
 
 ```sh
-rustup toolchain install 1.89.0 --profile minimal
-cargo +1.89.0 test --locked --workspace --all-targets --all-features
-cargo +1.89.0 test --locked --workspace --doc --all-features
+rustup toolchain install 1.99.0 --profile minimal
+cargo +1.99.0 test --locked --workspace --all-targets --all-features
+cargo +1.99.0 test --locked --workspace --doc --all-features
 ```
 
 Check security advisories:
@@ -32,6 +32,6 @@ cargo install cargo-audit --locked
 cargo audit
 ```
 
-Also run these MSRV and audit checks from the `framework/` directory. An audit requires access to the RustSec advisory database.
+An audit requires access to the RustSec advisory database. No sibling checkout or external database server is needed for tests.
 
-CI runs stable checks on Linux, macOS and Windows, and separate MSRV and audit jobs on Linux. This package and its bundled framework are unpublished; no packaging or release step runs.
+CI runs stable checks on Linux, macOS and Windows, and separate MSRV and audit jobs on Linux. This private package has `publish = false`; no packaging or release step runs.

@@ -3,60 +3,34 @@ title: Writing to disks
 weight: 2
 ---
 
-You can use one of your available filesystem disks to write the sitemap to. Pass the disk adapter to `write_to_disk`:
+Pass a real `laravel::storage::Disk` to `write_to_disk` and await the write inside the application's context:
 
 ```rust
-use spatie_sitemap::{SitemapGenerator, Visibility};
-# use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
-# use spatie_laravel_standin::adapters::MemoryDisk;
-# use spatie_laravel_contracts::Disk;
+use laravel::storage;
+use spatie_sitemap::{Sitemap, SitemapIndex};
 # #[tokio::main]
-# async fn main() -> Result<(), Box<dyn std::error::Error>> {
-# let mut disk = MemoryDisk::default();
-# let fetcher = FakeFetcher::new().route("https://example.com/", FakeResponse::html("Home"));
+# async fn main() -> laravel::Result<()> {
+# let root = tempfile::tempdir()?;
+# let app = laravel::Application::configure().for_testing(root.path()).create();
+# app.scope(async || {
 
-SitemapGenerator::new("https://example.com")?
-#   .configure_crawler(|crawler| Ok(crawler.fetcher(fetcher).respect_robots(false)))
-    .get_sitemap().await?
-    .write_to_disk(&mut disk, "sitemap.xml", Visibility::Private)?;
-# assert_eq!(disk.visibility("sitemap.xml")?, Visibility::Private);
-# Ok(())
-# }
-```
-
-You may need to set the file visibility on one of your sitemaps. For example, if you are writing a sitemap to S3 that you want to be publicly available. Set the visibility to `Visibility::Public`:
-
-```rust
-use spatie_sitemap::{SitemapGenerator, Visibility};
-# use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
-# use spatie_laravel_standin::adapters::MemoryDisk;
-# use spatie_laravel_contracts::Disk;
-# #[tokio::main]
-# async fn main() -> Result<(), Box<dyn std::error::Error>> {
-# let mut disk = MemoryDisk::default();
-# let fetcher = FakeFetcher::new().route("https://example.com/", FakeResponse::html("Home"));
-
-SitemapGenerator::new("https://example.com")?
-#   .configure_crawler(|crawler| Ok(crawler.fetcher(fetcher).respect_robots(false)))
-    .get_sitemap().await?
-    .write_to_disk(&mut disk, "sitemap.xml", Visibility::Public)?;
-# assert_eq!(disk.visibility("sitemap.xml")?, Visibility::Public);
-# Ok(())
-# }
-```
-
-A sitemap index can also be written to a disk:
-
-```rust
-use spatie_sitemap::{SitemapIndex, Visibility};
-# use spatie_laravel_standin::adapters::MemoryDisk;
-# use spatie_laravel_contracts::Disk;
-# let mut disk = MemoryDisk::default();
+let disk = storage::disk("public")?;
+Sitemap::new("https://example.com")?
+    .add("/page")
+    .write_to_disk(&disk, "maps/pages.xml").await?;
 
 SitemapIndex::new("https://example.com")?
-    .add("/pages_sitemap.xml")
-    .add("/posts_sitemap.xml")
-    .write_to_disk(&mut disk, "sitemap.xml", Visibility::Private)?;
-# assert!(!disk.get("sitemap.xml")?.is_empty());
-# Ok::<(), Box<dyn std::error::Error>>(())
+    .add("/storage/maps/pages.xml")
+    .write_to_disk(&disk, "sitemap.xml").await?;
+# assert!(disk.get("maps/pages.xml").await?.starts_with(b"<?xml"));
+# assert!(disk.get("sitemap.xml").await?.starts_with(b"<?xml"));
+# Ok::<_, laravel::Error>(())
+# }).await
+# }
 ```
+
+Laravel's default `public` disk stores files under `storage/app/public` and serves them under `/storage`. The `local` disk is private. Custom local disks use `config.filesystems.add_disk` with `LocalDisk::new(root)`, optionally followed by `.mount("/path").public()`.
+
+The framework has no per-file visibility setting. Choose the appropriate disk; the old `Visibility` argument has been removed. For S3, the bucket policy controls access, not object ACLs. The application must enable the framework's `s3` feature to use that driver.
+
+When splitting a sitemap, chunk keys retain their directory (`maps/pages_0.xml`). Sitemap URLs resolve against the document's base URL. For the default public disk, use a base ending in `/storage` if those URLs should point at its mount. Indexes are written after chunks, but writes are not transactional and old chunks are not deleted.

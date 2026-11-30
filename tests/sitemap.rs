@@ -1,9 +1,7 @@
 use chrono::DateTime;
 use roxmltree::Document;
-use spatie_laravel_contracts::Disk;
-use spatie_laravel_standin::adapters::MemoryDisk;
 use spatie_sitemap::{
-    IntoResponse, Sitemap, SitemapIndex, Sitemapable, Visibility,
+    Sitemap, SitemapIndex, Sitemapable,
     tags::{self, ChangeFrequency, Image, News, Url, Video, VideoLocation},
 };
 
@@ -75,8 +73,8 @@ fn base_urls_are_normalized_before_resolving_relative_entries() -> Result {
     Ok(())
 }
 
-#[test]
-fn empty_documents_and_responses_have_correct_namespaces_and_bytes() -> Result {
+#[tokio::test]
+async fn empty_documents_and_responses_have_correct_namespaces_and_bytes() -> Result {
     let sitemap = Sitemap::new(BASE)?;
     let index = SitemapIndex::new(BASE)?;
     for (xml, response, root) in [
@@ -88,9 +86,11 @@ fn empty_documents_and_responses_have_correct_namespaces_and_bytes() -> Result {
                 .root_element()
                 .has_tag_name((SITEMAP, root))
         );
-        assert_eq!(response.status, 200);
-        assert_eq!(response.headers["content-type"], "text/xml");
-        assert_eq!(response.body, xml.as_bytes());
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.headers()["content-type"], "text/xml");
+        let body =
+            laravel::axum::body::to_bytes(response.into_http().into_body(), usize::MAX).await?;
+        assert_eq!(body, xml.as_bytes());
     }
     Ok(())
 }
@@ -328,7 +328,7 @@ fn paths_ignore_authorities_queries_fragments_and_empty_segments() {
 }
 
 #[test]
-fn split_files_preserve_all_urls_stylesheets_and_visibility_at_both_boundaries() -> Result {
+fn split_files_preserve_all_urls_and_stylesheets_at_both_boundaries() -> Result {
     for count in [0, 2, 3, 5] {
         let directory = tempfile::tempdir()?;
         let mut sitemap = Sitemap::new("https://example.com")?;
@@ -339,47 +339,35 @@ fn split_files_preserve_all_urls_stylesheets_and_visibility_at_both_boundaries()
             .max_tags_per_sitemap(2);
         let actual_count = count.max(1);
         sitemap.write_to_file(directory.path().join("sitemap.xml"))?;
-        let mut disk = MemoryDisk::default();
-        for visibility in [Visibility::Public, Visibility::Private] {
-            sitemap.write_to_disk(&mut disk, "maps/sitemap.xml", visibility)?;
-            assert_eq!(disk.visibility("maps/sitemap.xml")?, visibility);
-            let index = String::from_utf8(disk.get("maps/sitemap.xml")?)?;
-            if actual_count <= 2 {
-                assert_eq!(values(&index, SITEMAP, "loc").len(), actual_count);
-                assert!(!directory.path().join("sitemap_0.xml").exists());
-                continue;
-            }
-            let chunks = actual_count.div_ceil(2);
-            assert_eq!(
-                values(&index, SITEMAP, "loc"),
-                (0..chunks)
-                    .map(|n| format!("https://example.com/maps/sitemap_{n}.xml"))
-                    .collect::<Vec<_>>()
-            );
-            assert!(index.contains("xml-stylesheet"));
-            let mut found = Vec::new();
-            for number in 0..chunks {
-                let key = format!("maps/sitemap_{number}.xml");
-                let xml = String::from_utf8(disk.get(&key)?)?;
-                assert_eq!(disk.visibility(&key)?, visibility);
-                assert!(xml.contains("xml-stylesheet"));
-                assert_eq!(
-                    xml,
-                    std::fs::read_to_string(
-                        directory.path().join(format!("sitemap_{number}.xml"))
-                    )?
-                );
-                let urls = values(&xml, SITEMAP, "loc");
-                assert!(urls.len() <= 2);
-                found.extend(urls);
-            }
-            assert_eq!(
-                found,
-                (0..count)
-                    .map(|n| format!("https://example.com/page-{n}"))
-                    .collect::<Vec<_>>()
-            );
+        let index = std::fs::read_to_string(directory.path().join("sitemap.xml"))?;
+        if actual_count <= 2 {
+            assert_eq!(values(&index, SITEMAP, "loc").len(), actual_count);
+            assert!(!directory.path().join("sitemap_0.xml").exists());
+            continue;
         }
+        let chunks = actual_count.div_ceil(2);
+        assert_eq!(
+            values(&index, SITEMAP, "loc"),
+            (0..chunks)
+                .map(|n| format!("https://example.com/sitemap_{n}.xml"))
+                .collect::<Vec<_>>()
+        );
+        assert!(index.contains("xml-stylesheet"));
+        let mut found = Vec::new();
+        for number in 0..chunks {
+            let xml =
+                std::fs::read_to_string(directory.path().join(format!("sitemap_{number}.xml")))?;
+            assert!(xml.contains("xml-stylesheet"));
+            let urls = values(&xml, SITEMAP, "loc");
+            assert!(urls.len() <= 2);
+            found.extend(urls);
+        }
+        assert_eq!(
+            found,
+            (0..count)
+                .map(|n| format!("https://example.com/page-{n}"))
+                .collect::<Vec<_>>()
+        );
     }
     Ok(())
 }
@@ -438,12 +426,6 @@ fn index_entries_dates_duplicates_lookup_storage_and_stylesheets() -> Result {
     );
     assert!(xml.contains("href=\"/index.xsl\""));
     index.write_to_file(directory.path().join("index.xml"))?;
-    let mut disk = MemoryDisk::default();
-    for visibility in [Visibility::Private, Visibility::Public] {
-        index.write_to_disk(&mut disk, "index.xml", visibility)?;
-        assert_eq!(disk.get("index.xml")?, xml.as_bytes());
-        assert_eq!(disk.visibility("index.xml")?, visibility);
-    }
     assert_eq!(
         std::fs::read_to_string(directory.path().join("index.xml"))?,
         xml
@@ -452,17 +434,12 @@ fn index_entries_dates_duplicates_lookup_storage_and_stylesheets() -> Result {
 }
 
 #[test]
-fn io_and_storage_errors_propagate_and_invalid_bases_are_rejected() -> Result {
+fn io_errors_propagate_and_invalid_bases_are_rejected() -> Result {
     let directory = tempfile::tempdir()?;
     assert!(Sitemap::new(BASE)?.write_to_file(directory.path()).is_err());
     assert!(
         SitemapIndex::new(BASE)?
             .write_to_file(directory.path())
-            .is_err()
-    );
-    assert!(
-        Sitemap::new(BASE)?
-            .write_to_disk(&mut MemoryDisk::default(), "../escape", Visibility::Private)
             .is_err()
     );
     for base in [

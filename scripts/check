@@ -8,9 +8,3 @@ cargo test --locked --all-targets
 cargo test --locked --doc
 RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps
 cargo audit
-cargo fmt --manifest-path framework/Cargo.toml --all -- --check
-cargo clippy --manifest-path framework/Cargo.toml --locked --workspace --all-targets -- -D warnings
-cargo test --manifest-path framework/Cargo.toml --locked --workspace --all-targets
-cargo test --manifest-path framework/Cargo.toml --locked --workspace --doc
-RUSTDOCFLAGS='-D warnings' cargo doc --manifest-path framework/Cargo.toml --locked --workspace --no-deps
-cargo audit --file framework/Cargo.lock

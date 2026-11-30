@@ -9,8 +9,8 @@ mod xml;
 pub use document::{Sitemap, SitemapIndex, Sitemapable};
 pub use generator::SitemapGenerator;
 pub use integration::{SitemapConfig, SitemapServiceProvider};
+pub use laravel::http::{IntoResponse, Response};
 pub use spatie_crawler;
-pub use spatie_laravel_contracts::{IntoResponse, Response, Visibility};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -20,8 +20,6 @@ pub enum Error {
     Invalid(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
-    #[error(transparent)]
-    Framework(#[from] spatie_laravel_contracts::Error),
     #[error(transparent)]
     Crawl(#[from] spatie_crawler::Error),
     #[error("crawl failed: {0}")]

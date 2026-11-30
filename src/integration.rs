@@ -1,6 +1,10 @@
 use crate::{Result, Sitemap, SitemapGenerator, SitemapIndex};
+use laravel::{
+    config::{Config, Env},
+    container::{Container, Registrar},
+    foundation::ServiceProvider,
+};
 use serde::{Deserialize, Serialize};
-use spatie_laravel_contracts::{Lifetime, Runtime, ServiceProvider, bind, instance, resolve};
 use std::path::PathBuf;
 
 /// Typed equivalents of the package's HTTP and rendering configuration.
@@ -30,10 +34,11 @@ impl Default for SitemapConfig {
 }
 
 impl SitemapGenerator {
-    pub fn from_runtime(runtime: &dyn Runtime, url: impl AsRef<str>) -> Result<Self> {
+    /// Build a crawl with the application's URL and typed sitemap configuration.
+    pub fn from_config(config: &Config, url: impl AsRef<str>) -> Result<Self> {
         Ok(Self::new(url)?
-            .with_base_url(&resolve::<Sitemap>(runtime.container())?.base_url)?
-            .with_config((*resolve::<SitemapConfig>(runtime.container())?).clone()))
+            .with_base_url(&config.app.url)?
+            .with_config(config.section::<SitemapConfig>().clone()))
     }
 }
 
@@ -41,48 +46,26 @@ impl SitemapGenerator {
 pub struct SitemapServiceProvider;
 
 impl ServiceProvider for SitemapServiceProvider {
-    fn register(&self, runtime: &mut dyn Runtime) -> spatie_laravel_contracts::Result<()> {
-        runtime
-            .config_mut()
-            .defaults("sitemap", serde_json::to_value(SitemapConfig::default())?)
+    fn config(&self, config: &mut Config, _: &Env) {
+        config.set(SitemapConfig {
+            public_directory: config.app.public_path(""),
+            ..SitemapConfig::default()
+        });
     }
 
-    fn boot(&self, runtime: &mut dyn Runtime) -> spatie_laravel_contracts::Result<()> {
-        let config: SitemapConfig =
-            serde_json::from_value(runtime.config().get("sitemap").ok_or_else(|| {
-                spatie_laravel_contracts::Error::NotFound("sitemap config".into())
-            })?)?;
-        let base = runtime
-            .config()
-            .get("app.url")
-            .and_then(|value| value.as_str().map(str::to_owned))
-            .ok_or_else(|| {
-                spatie_laravel_contracts::Error::Invalid("app.url must be configured".into())
-            })?;
-        crate::xml::base_url(&base).map_err(framework_error)?;
-        instance(runtime.container_mut(), config)?;
-        let sitemap_base = base.clone();
-        bind(runtime.container_mut(), Lifetime::Transient, move |_| {
-            Sitemap::new(&sitemap_base).map_err(framework_error)
-        })?;
-        let index_base = base.clone();
-        bind(runtime.container_mut(), Lifetime::Transient, move |_| {
-            SitemapIndex::new(&index_base).map_err(framework_error)
-        })?;
-        bind(
-            runtime.container_mut(),
-            Lifetime::Transient,
-            move |container| {
-                Ok(SitemapGenerator::new(&base)
-                    .map_err(framework_error)?
-                    .with_base_url(&base)
-                    .map_err(framework_error)?
-                    .with_config((*resolve::<SitemapConfig>(container)?).clone()))
-            },
-        )
+    fn register(&self, app: &mut Registrar) {
+        app.bind(|app| async move { Ok(Sitemap::new(&app.config().app.url)?) });
+        app.bind(|app| async move { Ok(SitemapIndex::new(&app.config().app.url)?) });
+        app.bind(|app| async move {
+            Ok(SitemapGenerator::from_config(
+                app.config(),
+                &app.config().app.url,
+            )?)
+        });
     }
-}
 
-fn framework_error(error: crate::Error) -> spatie_laravel_contracts::Error {
-    spatie_laravel_contracts::Error::Invalid(error.to_string())
+    async fn boot(&self, app: &Container) -> laravel::Result<()> {
+        crate::xml::base_url(&app.config().app.url)?;
+        Ok(())
+    }
 }
