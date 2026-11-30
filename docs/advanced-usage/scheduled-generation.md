@@ -7,7 +7,7 @@ Register an async application command with Laravel's console and scheduler. Do n
 
 ```rust
 use laravel::{Application, console::{Console, clap, command}};
-use spatie_sitemap::{SitemapConfig, SitemapGenerator, SitemapServiceProvider};
+use spatie_sitemap::{SitemapConfig, SitemapGenerator, service_provider};
 # use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
 
 #[derive(clap::Parser)]
@@ -34,7 +34,7 @@ impl GenerateSitemap {
 # let public = root.path().join("public");
 let app = Application::configure()
 #   .for_testing(root.path())
-    .with_providers(|providers| { providers.add(SitemapServiceProvider); })
+    .with_providers(|providers| { providers.add(service_provider()); })
 #   .with_config(move |config, _| {
 #       config.app.url = "https://example.com".into();
 #       config.section_mut::<SitemapConfig>().public_directory = public;

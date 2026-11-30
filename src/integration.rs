@@ -1,10 +1,10 @@
 use crate::{Result, Sitemap, SitemapGenerator, SitemapIndex};
 use laravel::{
     config::{Config, Env},
-    container::{Container, Registrar},
     foundation::ServiceProvider,
 };
 use serde::{Deserialize, Serialize};
+use spatie_package_tools::Package;
 use std::path::PathBuf;
 
 /// Typed equivalents of the package's HTTP and rendering configuration.
@@ -33,6 +33,22 @@ impl Default for SitemapConfig {
     }
 }
 
+impl SitemapConfig {
+    /// Read package defaults using Laravel's validated environment parser.
+    pub fn from_env(config: &Config, env: &Env) -> Self {
+        Self {
+            execute_javascript: env.get("SITEMAP_EXECUTE_JAVASCRIPT").unwrap_or(false),
+            chrome_binary_path: env.get("SITEMAP_CHROME_BINARY_PATH"),
+            request_timeout_seconds: env.get("SITEMAP_REQUEST_TIMEOUT_SECONDS").unwrap_or(10),
+            connect_timeout_seconds: env.get("SITEMAP_CONNECT_TIMEOUT_SECONDS").unwrap_or(10),
+            allow_private_networks: env.get("SITEMAP_ALLOW_PRIVATE_NETWORKS").unwrap_or(false),
+            public_directory: env
+                .get("SITEMAP_PUBLIC_DIRECTORY")
+                .unwrap_or_else(|| config.app.public_path("")),
+        }
+    }
+}
+
 impl SitemapGenerator {
     /// Build a crawl with the application's URL and typed sitemap configuration.
     pub fn from_config(config: &Config, url: impl AsRef<str>) -> Result<Self> {
@@ -42,30 +58,25 @@ impl SitemapGenerator {
     }
 }
 
-/// Explicit registration replaces framework-specific automatic discovery.
-pub struct SitemapServiceProvider;
-
-impl ServiceProvider for SitemapServiceProvider {
-    fn config(&self, config: &mut Config, _: &Env) {
-        config.set(SitemapConfig {
-            public_directory: config.app.public_path(""),
-            ..SitemapConfig::default()
-        });
-    }
-
-    fn register(&self, app: &mut Registrar) {
-        app.bind(|app| async move { Ok(Sitemap::new(&app.config().app.url)?) });
-        app.bind(|app| async move { Ok(SitemapIndex::new(&app.config().app.url)?) });
-        app.bind(|app| async move {
-            Ok(SitemapGenerator::from_config(
-                app.config(),
-                &app.config().app.url,
-            )?)
-        });
-    }
-
-    async fn boot(&self, app: &Container) -> laravel::Result<()> {
-        crate::xml::base_url(&app.config().app.url)?;
-        Ok(())
-    }
+/// Register typed configuration, fresh documents and generators, and base URL validation.
+/// Application configuration and service bindings can override the package defaults.
+pub fn service_provider() -> impl ServiceProvider {
+    Package::new("sitemap")
+        .config(|config, env| {
+            config.set(SitemapConfig::from_env(config, env));
+        })
+        .register(|app| {
+            app.bind(|app| async move { Ok(Sitemap::new(&app.config().app.url)?) });
+            app.bind(|app| async move { Ok(SitemapIndex::new(&app.config().app.url)?) });
+            app.bind(|app| async move {
+                Ok(SitemapGenerator::from_config(
+                    app.config(),
+                    &app.config().app.url,
+                )?)
+            });
+        })
+        .boot(|app| async move {
+            crate::xml::base_url(&app.config().app.url)?;
+            Ok(())
+        })
 }

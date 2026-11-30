@@ -15,15 +15,15 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Rust 1.99 or newer and `laravel-rust` 0.1.0. This private package is not published to crates.io. Use a local path dependency:
+Requires Rust 1.99 or newer and `laravel-rust` 0.1.0. This package is not published to crates.io. Install it from Git:
 
 ```toml
 [dependencies]
-spatie-sitemap = { path = "../laravel-sitemap-rust" }
+spatie-laravel-sitemap = { git = "https://github.com/spatie/laravel-sitemap-rust", branch = "main" }
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
 ```
 
-See [installation and setup](docs/installation-setup.md) to register `SitemapServiceProvider` with the real application. Sitemaps can be returned directly from routes and written asynchronously to `laravel::storage::Disk`. No bundled framework or sibling checkout is required.
+See [installation and setup](docs/installation-setup.md) to register `service_provider()` with the application. It uses `spatie-laravel-package-tools` and reads validated `SITEMAP_*` environment defaults before application overrides. Sitemaps can be returned directly from routes and written asynchronously to `laravel::storage::Disk`.
 
 ## Usage
 
@@ -157,13 +157,13 @@ impl Sitemapable for Post {
 # assert_eq!(Post { slug: "hello".into() }.to_sitemap_tag()[0].url, "/blog/hello");
 ```
 
-Start with [Installation & setup](docs/installation-setup.md) or read the [full guide](docs/introduction.md). See [PARITY.md](PARITY.md) for API differences and runtime requirements.
+Start with [Installation & setup](docs/installation-setup.md) or read the [full guide](docs/introduction.md).
 
 ## Testing
 
 Run `./.agents/setup`, then `./scripts/check` for formatting, strict Clippy, tests, executable documentation, rustdoc and dependency auditing. Run `./scripts/check-msrv` to test on Rust 1.99.
 
-Integration tests use real application routes and responses, local storage disks, console commands, SQLite models, and a live HTTP crawl. Disk access is configured per disk; the framework has no per-file visibility API. XML rendering remains the package's own serializer and does not need a view engine.
+Integration tests use `#[laravel::test]`, `storage::fake`, real routes and disks, console commands, SQLite models, and a live HTTP crawl. They also verify application container overrides and environment validation. Disk access is configured per disk; the framework has no per-file visibility API. XML rendering uses the package's serializer and does not need a view engine.
 
 See [all quality checks](docs/testing.md).
 

@@ -41,3 +41,44 @@ let generator = SitemapGenerator::new("https://example.com")?
 # let _ = generator;
 # Ok::<(), spatie_sitemap::Error>(())
 ```
+
+## Application-wide profiles
+
+Override the provider's transient binding to apply a profile to every generator the application resolves. Laravel runs application service registration after package registration.
+
+```rust
+use laravel::Application;
+use spatie_sitemap::{SitemapGenerator, service_provider};
+# use spatie_sitemap::spatie_crawler::{FakeFetcher, FakeResponse};
+# #[tokio::main]
+# async fn main() -> laravel::Result<()> {
+# let root = tempfile::tempdir()?;
+
+let app = Application::configure()
+#   .for_testing(root.path())
+    .with_providers(|providers| { providers.add(service_provider()); })
+#   .with_config(|config, _| { config.app.url = "https://example.com".into(); })
+    .with_services(|services| {
+        services.bind(|app| async move {
+            Ok(SitemapGenerator::from_config(app.config(), &app.config().app.url)?
+                .crawl_profile(|url: &url::Url| {
+                    url.host_str() == Some("example.com") && !url.path().starts_with("/private")
+                })
+#               .configure_crawler(|crawler| Ok(crawler.respect_robots(false).fetcher(FakeFetcher::new()
+#                   .route("https://example.com/", FakeResponse::html("<a href='/private'>Private</a>"))
+#                   .route("https://example.com/private", FakeResponse::html("Private")))))
+            )
+        });
+    })
+    .create();
+# app.boot().await?;
+# let generator: std::sync::Arc<SitemapGenerator> = app.resolve::<SitemapGenerator>().await.into();
+# let generator = std::sync::Arc::try_unwrap(generator).unwrap_or_else(|_| panic!("expected transient binding"));
+# let sitemap = generator.get_sitemap().await?;
+# assert_eq!(sitemap.get_tags().len(), 1);
+# assert!(!sitemap.has_url("https://example.com/private"));
+# Ok(())
+# }
+```
+
+Use `bind`, not `singleton`: crawling consumes a generator and each run needs fresh callback state. A custom profile replaces same-host filtering, so include your host restrictions in it. `should_crawl` still applies in addition to the profile.
