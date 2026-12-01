@@ -191,6 +191,35 @@ fn application() -> Application {
         .create()
 }
 
+#[laravel::test(app = application)]
+async fn index_entries_and_split_files_follow_the_application_clock(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2001-02-03T04:05:06.123456789Z".parse::<laravel::time::Timestamp>()?);
+    app.freeze_time();
+    let mut index = SitemapIndex::new("https://spatie.be")?;
+    index.add("/sitemap.xml");
+    let date = index.get_tags()[0].last_modification_date.unwrap();
+    assert_eq!(date.to_rfc3339(), "2001-02-03T04:05:06.123456789+00:00");
+    let explicit = chrono::DateTime::parse_from_rfc3339("1998-07-06T05:04:03+02:00")?;
+    index
+        .add(spatie_sitemap::tags::Sitemap::new("/older.xml").set_last_modification_date(explicit));
+    assert_eq!(index.get_tags()[1].last_modification_date, Some(explicit));
+    let disk = storage::fake("public")?;
+    Sitemap::new("https://spatie.be")?
+        .add_all(["/one", "/two"])
+        .max_tags_per_sitemap(1)
+        .write_to_disk(&storage::disk("public")?, "sitemap.xml")
+        .await?;
+    let xml = String::from_utf8(disk.get("sitemap.xml").await?.to_vec())?;
+    assert_eq!(
+        xml.matches("<lastmod>2001-02-03T04:05:06+00:00</lastmod>")
+            .count(),
+        2
+    );
+    Ok(())
+}
+
 // Ported from SitemapTest and SitemapIndexTest's Storage::fake disk writes.
 #[laravel::test(app = application)]
 async fn fake_disks_receive_split_sitemaps_and_indexes(_app: Application) -> laravel::Result<()> {
