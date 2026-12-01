@@ -1,5 +1,5 @@
 use crate::{
-    Error, Result,
+    InvalidInput, Result,
     tags::{self, VideoLocation},
 };
 
@@ -12,9 +12,7 @@ pub(crate) fn base_url(value: &str) -> Result<String> {
         || parsed.query().is_some()
         || parsed.fragment().is_some()
     {
-        return Err(Error::Invalid(
-            "base URL must be HTTP(S), without credentials, query or fragment".into(),
-        ));
+        return Err(InvalidInput::BaseUrl.into());
     }
     Ok(parsed.as_str().trim_end_matches('/').into())
 }
@@ -42,9 +40,7 @@ fn escape(value: &str) -> Result<String> {
                 escaped.push(character)
             }
             _ => {
-                return Err(Error::Invalid(
-                    "text contains a character forbidden in XML 1.0".into(),
-                ));
+                return Err(InvalidInput::XmlCharacter(character).into());
             }
         }
     }
@@ -69,7 +65,7 @@ fn options(
             .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
             || !characters.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
         {
-            return Err(Error::Invalid(format!("invalid XML option name: {key}")));
+            return Err(InvalidInput::XmlOptionName(key.clone()).into());
         }
         let attribute =
             relationship.map_or(String::new(), |value| format!(" relationship=\"{value}\""));
@@ -117,7 +113,7 @@ pub(crate) fn sitemap(base: &str, stylesheet: Option<&str>, tags: &[tags::Url]) 
         }
         if let Some(priority) = tag.priority {
             if !priority.is_finite() {
-                return Err(Error::Invalid("priority must be finite".into()));
+                return Err(InvalidInput::NonFinitePriority.into());
             }
             element(
                 &mut xml,

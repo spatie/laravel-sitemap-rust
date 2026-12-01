@@ -1,3 +1,5 @@
+//! Live HTTP crawling and optional native browser integration.
+
 use spatie_sitemap::{SitemapConfig, SitemapGenerator, spatie_crawler::CrawlEvent};
 use std::sync::{Arc, Mutex};
 use tokio::{

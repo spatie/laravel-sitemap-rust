@@ -12,11 +12,17 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SitemapConfig {
+    /// Render pages in Chromium. Only enable this on trusted networks.
     pub execute_javascript: bool,
+    /// Browser executable override; `None` uses crawler discovery.
     pub chrome_binary_path: Option<PathBuf>,
+    /// Per-request timeout in seconds; defaults to ten seconds.
     pub request_timeout_seconds: u64,
+    /// Connection timeout in seconds; defaults to ten seconds.
     pub connect_timeout_seconds: u64,
+    /// Permit private network requests. Disabled by default.
     pub allow_private_networks: bool,
+    /// Public output root; the provider uses the application's public directory.
     pub public_directory: PathBuf,
 }
 
@@ -51,6 +57,9 @@ impl SitemapConfig {
 
 impl SitemapGenerator {
     /// Build a crawl with the application's URL and typed sitemap configuration.
+    ///
+    /// # Errors
+    /// Returns an error if the crawl URL or application base URL is invalid.
     pub fn from_config(config: &Config, url: impl AsRef<str>) -> Result<Self> {
         Ok(Self::new(url)?
             .with_base_url(&config.app.url)?

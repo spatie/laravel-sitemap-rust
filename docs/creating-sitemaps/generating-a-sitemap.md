@@ -3,7 +3,8 @@ title: Generating a sitemap
 weight: 1
 ---
 
-The easiest way is to crawl the given domain and generate a sitemap with all found links. The destination of the sitemap should be specified by `path`.
+- Create a generator with the site's starting URL.
+- Call `write_to_file` with an output path in an existing directory:
 
 ```rust
 use spatie_sitemap::SitemapGenerator;

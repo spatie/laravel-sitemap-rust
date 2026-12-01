@@ -3,7 +3,8 @@ title: Alternates
 weight: 1
 ---
 
-Multilingual sites may have several alternate versions of the same page (one per language). You can add alternates using the `add_alternate` method, which takes an alternate URL and the locale it belongs to.
+- Call `add_alternate` for each translated version of a page.
+- Pass the alternate URL and its language code:
 
 ```rust
 use spatie_sitemap::{SitemapGenerator, tags::Url};

@@ -3,7 +3,8 @@ title: Adding an XSL stylesheet
 weight: 6
 ---
 
-You can add an XSL stylesheet processing instruction to make your sitemaps human readable in browsers. Call `set_stylesheet` on either a `Sitemap` or `SitemapIndex`:
+- Call `set_stylesheet` on a `Sitemap` or `SitemapIndex` to add an XSL processing instruction.
+- Serve the stylesheet separately at the configured URL:
 
 ```rust
 use spatie_sitemap::{Sitemap, SitemapIndex};

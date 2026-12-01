@@ -3,7 +3,8 @@ title: News
 weight: 4
 ---
 
-You can add Google News tags to URLs. See the [Google News Sitemaps documentation](https://developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap) for more information.
+- Call `add_news` with the publication name, language, article title, and publication time.
+- See [Google News Sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap) for indexing requirements:
 
 ```rust
 use chrono::Utc;

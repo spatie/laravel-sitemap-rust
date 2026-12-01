@@ -3,7 +3,8 @@ title: Images
 weight: 2
 ---
 
-URLs can have images. See the [Google Image Sitemaps documentation](https://developers.google.com/search/docs/advanced/sitemaps/image-sitemaps) for more information.
+- Call `add_image` with an image URL or a configured `Image` entry.
+- See [Google Image Sitemaps](https://developers.google.com/search/docs/advanced/sitemaps/image-sitemaps) for indexing requirements:
 
 ```rust
 use spatie_sitemap::{Sitemap, tags::{Image, Url}};

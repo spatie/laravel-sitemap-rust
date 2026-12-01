@@ -3,7 +3,8 @@ title: Returning a response
 weight: 7
 ---
 
-`Sitemap` and `SitemapIndex` implement Laravel's `http::IntoResponse`. Return an owned document directly from an async handler:
+- `Sitemap` and `SitemapIndex` implement Laravel's `http::IntoResponse`.
+- Return an owned document directly from an async handler:
 
 ```rust
 use laravel::Application;

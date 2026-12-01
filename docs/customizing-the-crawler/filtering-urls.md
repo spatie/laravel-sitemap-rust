@@ -5,7 +5,8 @@ weight: 2
 
 ## Leaving out some links
 
-If you don't want a crawled link to appear in the sitemap, return `None` from the closure you pass to `has_crawled`.
+- Return `None` from `has_crawled` to omit a fetched page from the sitemap.
+- The crawler still discovers links on that page. Use `should_crawl` to prevent the request itself:
 
 ```rust
 use spatie_sitemap::SitemapGenerator;

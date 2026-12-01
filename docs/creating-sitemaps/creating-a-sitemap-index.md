@@ -3,7 +3,7 @@ title: Creating a sitemap index
 weight: 3
 ---
 
-You can create a sitemap index:
+- Create an index with `SitemapIndex::new` and append sitemap URLs with `add`:
 
 ```rust
 use spatie_sitemap::SitemapIndex;

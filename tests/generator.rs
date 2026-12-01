@@ -1,5 +1,7 @@
+//! Crawling, filtering, grouping, and writing through the public generator API.
+
 use spatie_sitemap::{
-    SitemapGenerator,
+    Error, InvalidInput, SitemapGenerator,
     spatie_crawler::{FakeFetcher, FakeResponse},
     tags::Url,
 };
@@ -223,6 +225,7 @@ async fn grouping_filters_urls_splits_only_overflowing_groups_and_indexes_nested
     let pages = directory.path().join("maps/pages.xml");
     let index = directory.path().join("index.xml");
     generator(fixture())
+        .has_crawled(|url, _| Some(url.set_priority(0.6).add_image("/cover.jpg")))
         .max_tags_per_sitemap(1)
         .public_directory(directory.path())
         .sitemap_index_path(&index)
@@ -242,12 +245,17 @@ async fn grouping_filters_urls_splits_only_overflowing_groups_and_indexes_nested
         locations(&std::fs::read_to_string(&pages)?),
         ["https://site.test/"]
     );
-    assert_eq!(
-        locations(&std::fs::read_to_string(
-            directory.path().join("maps/blog_0.xml")
-        )?),
-        ["https://site.test/blog/a"]
-    );
+    let first_chunk = std::fs::read_to_string(directory.path().join("maps/blog_0.xml"))?;
+    assert_eq!(locations(&first_chunk), ["https://site.test/blog/a"]);
+    let document = roxmltree::Document::parse(&first_chunk)?;
+    assert!(document.descendants().any(|node| {
+        node.has_tag_name(("http://www.sitemaps.org/schemas/sitemap/0.9", "priority"))
+            && node.text() == Some("0.6")
+    }));
+    assert!(document.descendants().any(|node| {
+        node.has_tag_name(("http://www.google.com/schemas/sitemap-image/1.1", "loc"))
+            && node.text() == Some("https://site.test/cover.jpg")
+    }));
     assert_eq!(
         locations(&std::fs::read_to_string(
             directory.path().join("maps/blog_1.xml")
@@ -288,25 +296,29 @@ async fn grouping_without_an_index_and_empty_paths_exclude_output() -> Result {
 async fn colliding_group_chunk_or_index_paths_fail_before_writing_anything() -> Result {
     let directory = tempfile::tempdir()?;
     let path = directory.path().join("pages.xml");
+    let error = generator(fixture())
+        .sitemap_index_path(&path)
+        .write_grouped_to_file(|_| Some(path.clone()))
+        .await
+        .unwrap_err();
     assert!(
-        generator(fixture())
-            .sitemap_index_path(&path)
-            .write_grouped_to_file(|_| Some(path.clone()))
-            .await
-            .is_err()
+        matches!(error, Error::Invalid(InvalidInput::OutputCollision(output)) if output == path)
     );
     assert_eq!(std::fs::read_dir(directory.path())?.count(), 0);
     let chunk = directory.path().join("pages_0.xml");
-    assert!(
-        generator(fixture())
-            .max_tags_per_sitemap(1)
-            .write_grouped_to_file(|url| Some(if url.path() == "/" {
+    let error = generator(fixture())
+        .max_tags_per_sitemap(1)
+        .write_grouped_to_file(|url| {
+            Some(if url.path() == "/" {
                 chunk.clone()
             } else {
                 path.clone()
-            }))
-            .await
-            .is_err()
+            })
+        })
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(InvalidInput::OutputCollision(output)) if output == chunk)
     );
     assert_eq!(std::fs::read_dir(directory.path())?.count(), 0);
     Ok(())
@@ -325,7 +337,7 @@ async fn invalid_crawler_configuration_and_callback_errors_propagate() -> Result
     );
     assert!(
         SitemapGenerator::new(BASE)?
-            .configure_crawler(|_| Err(spatie_sitemap::Error::Invalid("callback failed".into())))
+            .configure_crawler(|_| Err(std::io::Error::other("callback failed").into()))
             .get_sitemap()
             .await
             .is_err()

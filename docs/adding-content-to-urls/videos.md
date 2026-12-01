@@ -3,9 +3,9 @@ title: Videos
 weight: 3
 ---
 
-URLs can have video metadata. See the [Google Video Sitemaps documentation](https://developers.google.com/search/docs/crawling-indexing/sitemaps/video-sitemaps) for more information.
-
-You can set the required attributes like so:
+- Call `add_video` with a thumbnail, title, description, and content or player location.
+- `VideoLocation` requires at least one location.
+- See [Google Video Sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/video-sitemaps) for indexing requirements:
 
 ```rust
 use spatie_sitemap::{Sitemap, tags::{Url, Video, VideoLocation}};

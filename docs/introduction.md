@@ -3,7 +3,9 @@ title: Introduction
 weight: 1
 ---
 
-This package can generate a sitemap without you having to add URLs to it manually. This works by crawling your entire site.
+- Crawl a site to collect its successful pages automatically.
+- Add URLs manually when crawling is unnecessary or incomplete.
+- Use [installation and setup](installation-setup.md) to register the package with Laravel.
 
 ```rust
 use spatie_sitemap::SitemapGenerator;
@@ -22,7 +24,7 @@ SitemapGenerator::new("https://example.com")?
 # }
 ```
 
-You can also create your sitemap manually:
+- To create a sitemap without a crawler, add URL strings or configured `Url` entries:
 
 ```rust
 use chrono::{Duration, Utc};
@@ -38,7 +40,7 @@ Sitemap::new("https://example.com")?
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-Or you can have the best of both worlds by generating a sitemap and then adding more links to it:
+- To add pages after crawling, call `get_sitemap` and edit the returned document:
 
 ```rust
 use chrono::{Duration, Utc};
@@ -61,7 +63,7 @@ SitemapGenerator::new("https://example.com")?
 # }
 ```
 
-You can also add your models directly by implementing the `Sitemapable` trait.
+- To add models, implement `Sitemapable` and pass them to `add_models`:
 
 ```rust
 use spatie_sitemap::{Sitemapable, tags::Url};
@@ -76,8 +78,7 @@ impl Sitemapable for Post {
 # assert_eq!(Post { slug: "hello".into() }.to_sitemap_tag()[0].url, "/blog/hello");
 ```
 
-Use the same trait on real Laravel `#[model]` types, then query with `Post::query().get().await?` and call `add_models(&posts)`. See [Sitemapable models](adding-content-to-urls/sitemapable-models.md) for an executable SQLite example.
-
-## We got badges
-
-[![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](https://github.com/spatie/laravel-sitemap-rust/blob/main/LICENSE.md)
+- Use the same trait on Laravel `#[model]` types. See [Sitemapable models](adding-content-to-urls/sitemapable-models.md) for an executable SQLite example.
+- Add [images](adding-content-to-urls/images.md), [videos](adding-content-to-urls/videos.md), [news](adding-content-to-urls/news.md), or [alternates](adding-content-to-urls/alternates.md) to entries.
+- [Split large sitemaps](creating-sitemaps/splitting-large-sitemaps.md) or [group URLs](creating-sitemaps/grouping-urls-into-multiple-sitemaps.md) into separate files.
+- [Handle errors](advanced-usage/handling-errors.md) with typed matches rather than message parsing.

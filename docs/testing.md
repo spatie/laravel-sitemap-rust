@@ -15,7 +15,11 @@ cargo doc --locked --workspace --no-deps --all-features
 
 Set `RUSTDOCFLAGS` to `-D warnings` when running the documentation commands. In POSIX shells, prefix each command with `RUSTDOCFLAGS='-D warnings'`. In PowerShell, first run `$env:RUSTDOCFLAGS = '-D warnings'`.
 
-Run `./scripts/check` for the package checks, including executable documentation examples. Integration tests use `#[laravel::test]` and `storage::fake`, alongside real routes and XML responses, disk writes and public/private downloads, console execution with application-owned SQLite models, and crawling a real application over HTTP. Provider tests cover environment parsing, application overrides, fresh services and boot validation.
+- Run `./scripts/check` for the package checks with Rust and rustdoc warnings denied.
+- Clippy checks error documentation, consuming builder results, redundant clones, and needless collections in addition to its default lints.
+- Every guide under `docs/` is discovered recursively for doctests. New guide pages need no manual registration.
+- Integration tests use `#[laravel::test]`, `storage::fake`, real routes and disks, SQLite models, and live HTTP crawling.
+- Provider tests cover environment validation, application overrides, fresh service bindings, and boot validation.
 
 The package has no models, queued jobs or events of its own. Model tests implement `Sitemapable` on an application model; custom crawling behavior uses native container bindings rather than a separate registration system.
 

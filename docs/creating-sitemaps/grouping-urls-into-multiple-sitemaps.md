@@ -3,9 +3,9 @@ title: Grouping URLs into multiple sitemaps
 weight: 5
 ---
 
-Splitting large sitemaps divides URLs across files purely by count. Sometimes you instead want to group URLs by meaning, for example one sitemap for your blog and another for the rest of the site. Grouping like this makes it easier to track indexing coverage per section in Google Search Console.
-
-Pass a closure to `write_grouped_to_file`. It receives each `Url` and returns `Some(path)` for the file that URL belongs in. Every distinct path becomes its own sitemap file.
+- Use grouping to put related URLs in the same file, such as blog posts and other pages.
+- Pass a closure to `write_grouped_to_file`. It receives each `Url` and returns `Some(path)` for its output file.
+- Each distinct path becomes a separate sitemap:
 
 ```rust
 use spatie_sitemap::SitemapGenerator;

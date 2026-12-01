@@ -1,7 +1,9 @@
+//! Public document and tag behavior, validated against parsed sitemap XML.
+
 use chrono::DateTime;
 use roxmltree::Document;
 use spatie_sitemap::{
-    Sitemap, SitemapIndex, Sitemapable,
+    Error, InvalidInput, Sitemap, SitemapIndex, Sitemapable,
     tags::{self, ChangeFrequency, Image, News, Url, Video, VideoLocation},
 };
 
@@ -22,7 +24,7 @@ fn values(xml: &str, namespace: &str, name: &str) -> Vec<String> {
 }
 
 #[test]
-fn manual_urls_models_deduplication_lookup_and_case_sensitive_sort() -> Result {
+fn models_can_emit_multiple_urls_and_blank_entries_are_ignored() -> Result {
     struct Post;
     impl Sitemapable for Post {
         fn to_sitemap_tag(&self) -> Vec<Url> {
@@ -30,11 +32,22 @@ fn manual_urls_models_deduplication_lookup_and_case_sensitive_sort() -> Result {
         }
     }
     let mut sitemap = Sitemap::new(BASE)?;
+    sitemap.add_sitemapable(&Post).add_models([&Post]);
+    assert_eq!(
+        values(&sitemap.render()?, SITEMAP, "loc"),
+        [
+            "https://example.com/application/blog/1",
+            "https://example.com/application/blog/2"
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn urls_are_sorted_case_sensitively() -> Result {
+    let mut sitemap = Sitemap::new(BASE)?;
     sitemap
-        .add_all(["/zebra", "/apple", "/BANANA", "/Zebra", "", "   "])
-        .add(Url::new("/apple").set_priority(0.7))
-        .add_sitemapable(&Post)
-        .add_models([&Post])
+        .add_all(["/zebra", "/apple", "/BANANA", "/Zebra"])
         .sort();
     assert_eq!(
         sitemap
@@ -42,15 +55,22 @@ fn manual_urls_models_deduplication_lookup_and_case_sensitive_sort() -> Result {
             .iter()
             .map(|tag| tag.url.as_str())
             .collect::<Vec<_>>(),
-        ["/BANANA", "/Zebra", "/apple", "/blog/2", "/zebra", "blog/1"]
+        ["/BANANA", "/Zebra", "/apple", "/zebra"]
     );
+    Ok(())
+}
+
+#[test]
+fn the_first_entry_for_a_url_keeps_its_metadata() -> Result {
+    let mut sitemap = Sitemap::new(BASE)?;
+    sitemap
+        .add(Url::new("/apple").set_priority(0.2))
+        .add(Url::new("/apple").set_priority(0.7))
+        .add_all(["", "   "]);
+    assert_eq!(sitemap.get_tags().len(), 1);
     assert!(sitemap.has_url("/apple"));
-    assert_eq!(sitemap.get_url("/apple").unwrap().priority, None);
+    assert_eq!(sitemap.get_url("/apple").unwrap().priority, Some(0.2));
     assert!(sitemap.get_url("/absent").is_none());
-    assert_eq!(
-        values(&sitemap.render()?, SITEMAP, "loc")[0],
-        "https://example.com/application/BANANA"
-    );
     Ok(())
 }
 
@@ -281,30 +301,33 @@ fn invalid_xml_and_element_names_fail_before_files_are_written() -> Result {
     let directory = tempfile::tempdir()?;
     let path = directory.path().join("sitemap.xml");
     for invalid in ["bad\0text", "bad\u{b}text", "bad\u{fffe}text"] {
-        assert!(
-            Sitemap::new(BASE)?
-                .add(invalid)
-                .write_to_file(&path)
-                .is_err()
-        );
+        let error = Sitemap::new(BASE)?
+            .add(invalid)
+            .write_to_file(&path)
+            .unwrap_err();
+        assert!(matches!(
+            error,
+            Error::Invalid(InvalidInput::XmlCharacter(_))
+        ));
         assert!(!path.exists());
     }
     for key in ["bad><injected", "a:b", "9bad", "", "with space"] {
         let news = News::new("Name", "en", "Title", chrono::Utc::now())
             .set_options([(key.into(), "value".into())].into());
-        assert!(
-            Sitemap::new(BASE)?
-                .add(Url::new("/").add_news(news))
-                .render()
-                .is_err()
-        );
-    }
-    assert!(
-        Sitemap::new(BASE)?
-            .add(Url::new("/").set_priority(f64::NAN))
+        let error = Sitemap::new(BASE)?
+            .add(Url::new("/").add_news(news))
             .render()
-            .is_err()
-    );
+            .unwrap_err();
+        assert!(matches!(error, Error::Invalid(InvalidInput::XmlOptionName(name)) if name == key));
+    }
+    let error = Sitemap::new(BASE)?
+        .add(Url::new("/").set_priority(f64::NAN))
+        .render()
+        .unwrap_err();
+    assert!(matches!(
+        error,
+        Error::Invalid(InvalidInput::NonFinitePriority)
+    ));
     Ok(())
 }
 
