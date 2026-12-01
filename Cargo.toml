@@ -11,7 +11,6 @@ documentation = "https://github.com/spatie/laravel-sitemap-rust/tree/main/docs"
 readme = "README.md"
 keywords = ["spatie", "sitemap", "xml", "seo"]
 categories = ["web-programming"]
-publish = false
 
 [lib]
 name = "spatie_sitemap"
@@ -21,7 +20,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 serde = { version = "1", features = ["derive"] }
 spatie-crawler = "0.2.0"
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
-spatie-laravel-package-tools = { git = "https://github.com/spatie/laravel-package-tools-rust", rev = "f6bd3392e3376617a7835b898d9b4daeae54bf55" }
+spatie-laravel-package-tools = "0.1.0"
 thiserror = "2"
 url = "2"
 
