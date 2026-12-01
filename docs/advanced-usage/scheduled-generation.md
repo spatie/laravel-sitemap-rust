@@ -3,7 +3,8 @@ title: Scheduled generation
 weight: 1
 ---
 
-Register an async application command with Laravel's console and scheduler. Do not create a nested Tokio runtime:
+- Register an async application command with Laravel's console and scheduler.
+- Use the application's runtime rather than creating a nested Tokio runtime:
 
 ```rust
 use laravel::{Application, console::{Console, clap, command}};

@@ -3,7 +3,8 @@ title: Crawl profiles
 weight: 1
 ---
 
-You can create a custom crawl profile by implementing the crawler's `CrawlPolicy` trait and customizing the `should_crawl` method for full control over what URL, domain, or subdomain should be crawled:
+- Implement `CrawlPolicy` or pass a closure to choose which URLs may be fetched.
+- A custom profile replaces the default same-host scope:
 
 ```rust
 use spatie_sitemap::spatie_crawler::CrawlPolicy;

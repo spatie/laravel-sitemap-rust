@@ -1,3 +1,5 @@
+//! Native Laravel configuration, service resolution, storage, and model integration.
+
 use laravel::{
     Application,
     config::database::ConnectionConfig,
@@ -352,9 +354,13 @@ async fn real_disks_write_split_documents_and_enforce_their_access_policy() -> l
 }
 
 #[model]
+/// Application-owned model used to generate sitemap entries.
 pub struct Post {
+    /// Database primary key.
     pub id: i64,
+    /// Public route slug.
     pub slug: String,
+    /// Whether this post is ready for indexing.
     pub published: bool,
 }
 

@@ -4,6 +4,11 @@ All notable changes to `spatie-laravel-sitemap` will be documented in this file.
 
 ## Unreleased
 
+- Replace string validation errors with `Error::Invalid(InvalidInput)`; both error enums are non-exhaustive.
+- Document all public APIs and enforce documentation, builder-use, and ownership lints.
+- Move video and news tags into focused modules without changing their imports.
+- Avoid shared policy ownership and cloning URL metadata during grouped output.
+- Discover guide doctests recursively and simplify the README into task-oriented examples and lists.
 - Rename the Cargo package to `spatie-laravel-sitemap`, retaining `spatie_sitemap` imports.
 - Replace `SitemapServiceProvider` with `service_provider()` backed by package tools.
 - Read validated `SITEMAP_*` environment defaults before application overrides.

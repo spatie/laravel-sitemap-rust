@@ -3,7 +3,9 @@ title: Sitemapable models
 weight: 5
 ---
 
-Implement `Sitemapable` on your Laravel model, query the database normally, then pass the models to the sitemap. Enable the matching database feature on your application's `laravel` dependency, such as `database-sqlite`.
+- Implement `Sitemapable` on your application's model.
+- Query the database normally and pass the models to `add_models`.
+- Enable the database feature on your application's `laravel` dependency, such as `database-sqlite`:
 
 ```rust
 use laravel::model::model;

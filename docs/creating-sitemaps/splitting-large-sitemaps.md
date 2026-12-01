@@ -3,7 +3,8 @@ title: Splitting large sitemaps
 weight: 4
 ---
 
-When you have a large number of URLs, you can automatically split them into multiple sitemap files with a sitemap index. Call the `max_tags_per_sitemap` method to set the maximum number of URLs per file.
+- Set `max_tags_per_sitemap` to limit URLs per output file.
+- Split output includes numbered sitemap files and an index. Zero disables splitting.
 
 ## When using the sitemap generator
 

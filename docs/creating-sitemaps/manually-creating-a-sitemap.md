@@ -3,7 +3,8 @@ title: Manually creating a sitemap
 weight: 2
 ---
 
-You can create a sitemap entirely by hand, without crawling:
+- Create a `Sitemap` with the application's base URL.
+- Add URL strings or configured entries, then render or write the document:
 
 ```rust
 use chrono::DateTime;

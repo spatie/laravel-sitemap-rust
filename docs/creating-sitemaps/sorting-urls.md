@@ -3,7 +3,8 @@ title: Sorting URLs
 weight: 8
 ---
 
-You can sort the URLs in your sitemap alphabetically using the `sort()` method. This is useful for maintaining a consistent order in your sitemap files.
+- Call `sort()` to order entries lexicographically by URL.
+- Sorting is case-sensitive and does not resolve relative URLs first:
 
 ```rust
 use spatie_sitemap::Sitemap;

@@ -3,7 +3,8 @@ title: Writing to disks
 weight: 2
 ---
 
-Pass a real `laravel::storage::Disk` to `write_to_disk` and await the write inside the application's context:
+- Resolve a disk with Laravel's storage API.
+- Pass it to `write_to_disk` and await the write inside the application's context:
 
 ```rust
 use laravel::storage;

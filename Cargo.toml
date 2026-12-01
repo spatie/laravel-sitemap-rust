@@ -21,7 +21,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 serde = { version = "1", features = ["derive"] }
 spatie-crawler = "0.2.0"
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
-spatie-laravel-package-tools = { git = "https://github.com/spatie/laravel-package-tools-rust", rev = "f5a00d0986f79b9270a9269739f67baa942b23e1" }
+spatie-laravel-package-tools = { git = "https://github.com/spatie/laravel-package-tools-rust", rev = "f6bd3392e3376617a7835b898d9b4daeae54bf55" }
 thiserror = "2"
 url = "2"
 
@@ -33,6 +33,14 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-uti
 
 [lints.rust]
 unsafe_code = "forbid"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+missing_errors_doc = "warn"
+return_self_not_must_use = "warn"
+redundant_clone = "warn"
+needless_collect = "warn"
 
 [profile.release]
 lto = "thin"

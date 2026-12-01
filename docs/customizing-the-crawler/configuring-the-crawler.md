@@ -3,9 +3,8 @@ title: Configuring the crawler
 weight: 3
 ---
 
-The crawler itself can be [configured](https://docs.rs/spatie-crawler) to do a few different things.
-
-You can configure the crawler used by the sitemap generator, for example, to ignore robot checks:
+- Use `configure_crawler` for transport settings from the [crawler API](https://docs.rs/spatie-crawler).
+- Return the configured builder from the callback. For example, disable robots.txt checks:
 
 ```rust
 use spatie_sitemap::SitemapGenerator;

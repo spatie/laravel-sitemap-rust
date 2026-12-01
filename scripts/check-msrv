@@ -1,5 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")/.."
-cargo +1.99.0 test --locked --all-targets
-cargo +1.99.0 test --locked --doc
+export RUSTFLAGS='-D warnings'
+export RUSTDOCFLAGS='-D warnings'
+cargo +1.99.0 test --locked --all-targets --all-features
+cargo +1.99.0 test --locked --doc --all-features
