@@ -3,11 +3,11 @@ title: Installation & setup
 weight: 2
 ---
 
-Add the package as a Git dependency:
+Install version 0.1.0 from crates.io:
 
 ```toml
 [dependencies]
-spatie-laravel-sitemap = { git = "https://github.com/spatie/laravel-sitemap-rust", branch = "main" }
+spatie-laravel-sitemap = "0.1.0"
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
 ```
 
@@ -59,7 +59,7 @@ let sitemap = app.resolve::<Sitemap>().await;
 
 The provider registers typed configuration and fresh `Sitemap`, `SitemapIndex`, and `SitemapGenerator` services. `public_directory` defaults to the application's public path. Application configuration runs after the defaults. Use `SitemapGenerator::from_config(app.config(), crawl_url)` when crawling a URL other than `app.url`. A generator is consumed by a crawl, so create one for each run. Database models and storage use the application's normal framework configuration.
 
-The provider uses `spatie-laravel-package-tools`, pinned to its reviewed Git revision. Both repositories are public, so no GitHub token is required to fetch them. CI uses `SPATIE_GITHUB_TOKEN` only when it is set. Publishing to crates.io remains disabled.
+The provider uses `spatie-laravel-package-tools` 0.1.0 from crates.io. No GitHub token is required to install the dependencies.
 
 ## Environment defaults
 

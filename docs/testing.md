@@ -42,4 +42,4 @@ An audit requires access to the RustSec advisory database. No sibling checkout o
 
 The Chromium integration test is opt-in. On an isolated trusted network, set `SITEMAP_CHROME` to an installed browser executable and run `cargo test --locked --test http native_javascript -- --ignored`. S3 writes require the application's configured cloud account and are not exercised by the default suite.
 
-CI runs stable checks on Linux, macOS and Windows, and separate MSRV and audit jobs on Linux. The package has `publish = false`; no packaging or release step runs. GitHub authentication is optional because its Git dependencies are public.
+CI runs stable checks on Linux, macOS and Windows, and separate MSRV and audit jobs on Linux. Version 0.1.0 is published on crates.io. Run `cargo package --locked` to verify a registry archive without publishing it.
