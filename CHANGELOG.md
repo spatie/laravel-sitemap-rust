@@ -4,6 +4,13 @@ All notable changes to `spatie-laravel-sitemap` will be documented in this file.
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-01
+
+- Use the Laravel application clock for default sitemap-index modification dates, including split writes. Preserve standalone construction and explicit date overrides.
+- Cover frozen application time, subsecond precision and explicit timezone offsets.
+
+## 0.1.0
+
 - Replace string validation errors with `Error::Invalid(InvalidInput)`; both error enums are non-exhaustive.
 - Document all public APIs and enforce documentation, builder-use, and ownership lints.
 - Move video and news tags into focused modules without changing their imports.

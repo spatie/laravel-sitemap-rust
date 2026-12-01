@@ -257,11 +257,18 @@ pub struct Sitemap {
 }
 
 impl Sitemap {
-    /// Create an index entry with the current time as its modification date.
+    /// Create an index entry using the application's clock when in a Laravel scope.
+    /// Standalone callers use the system clock.
     pub fn new(url: impl Into<String>) -> Self {
+        let now = laravel::context::Context::current().map_or_else(Utc::now, |_| {
+            DateTime::<Utc>::from(
+                std::time::SystemTime::try_from(laravel::now().timestamp())
+                    .expect("the application clock fits a 64-bit SystemTime"),
+            )
+        });
         Self {
             url: url.into(),
-            last_modification_date: Some(Utc::now().fixed_offset()),
+            last_modification_date: Some(now.fixed_offset()),
         }
     }
 

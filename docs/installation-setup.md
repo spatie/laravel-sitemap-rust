@@ -3,11 +3,11 @@ title: Installation & setup
 weight: 2
 ---
 
-Install version 0.1.0 from crates.io:
+Install version 0.1.1 from crates.io:
 
 ```toml
 [dependencies]
-spatie-laravel-sitemap = "0.1.0"
+spatie-laravel-sitemap = "0.1.1"
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
 ```
 
