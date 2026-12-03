@@ -3,15 +3,15 @@ title: Installation & setup
 weight: 2
 ---
 
-Install version 0.1.1 from crates.io:
+Install version 0.1.2 from crates.io:
 
 ```toml
 [dependencies]
-spatie-laravel-sitemap = "0.1.1"
-laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
+spatie-laravel-sitemap = "0.1.2"
+laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false }
 ```
 
-The package requires Rust 1.99 or newer. It uses the published `laravel-rust` 0.1.0 crates, not a bundled runtime. Enable your application's framework features, such as `database-sqlite`, on its `laravel` dependency when needed.
+The package requires Rust 1.99 or newer. It uses the published `laravel-rust` >=0.1.0, <1.0 crates, not a bundled runtime. Enable your application's framework features, such as `database-sqlite`, on its `laravel` dependency when needed.
 
 ## Configuring the package
 
