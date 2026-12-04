@@ -434,7 +434,9 @@ async fn console_generates_a_served_sitemap_from_real_sqlite_models() -> laravel
     let app = Application::configure()
         .for_testing(root.path())
         .with_env("DB_CONNECTION", "sqlite")
-        .with_migrations(laravel::db::migrations!("tests/fixtures/migrations"))
+        .with_migrations(laravel_rust_database_macros::migrations!(
+            "tests/fixtures/migrations"
+        ))
         .refresh_database()
         .with_providers(|providers| {
             providers.add(service_provider());
