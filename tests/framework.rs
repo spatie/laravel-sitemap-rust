@@ -2,7 +2,7 @@
 
 use laravel::{
     Application,
-    config::database::{ConnectionConfig, SqliteOptions},
+    config::database::ConnectionConfig,
     console::{Console, clap, command},
     model::model,
     storage,
@@ -15,6 +15,9 @@ use spatie_sitemap::{
     tags::Url,
 };
 use std::sync::Arc;
+
+#[path = "fixtures/migrations/2026_11_30_000000_create_posts.rs"]
+mod posts_migration;
 
 const BASE: &str = "https://example.com/app";
 
@@ -424,18 +427,10 @@ impl GenerateSitemap {
 #[laravel::test]
 async fn console_generates_a_served_sitemap_from_real_sqlite_models() -> laravel::Result<()> {
     let root = tempfile::tempdir()?;
-    // SQLx's URL serialization requires forward slashes in Windows drive paths.
-    let filename = root
-        .path()
-        .join("sitemap")
-        .to_string_lossy()
-        .replace('\\', "/");
     let app = Application::configure()
         .for_testing(root.path())
         .with_env("DB_CONNECTION", "sqlite")
-        .with_migrations(spatie_package_tools::migrations!(
-            "tests/fixtures/migrations"
-        ))
+        .with_migrations(posts_migration::migrations())
         .refresh_database()
         .with_providers(|providers| {
             providers.add(service_provider());
@@ -444,7 +439,7 @@ async fn console_generates_a_served_sitemap_from_real_sqlite_models() -> laravel
             config.app.url = BASE.into();
             config.database.add_connection(
                 "sqlite",
-                ConnectionConfig::sqlite(SqliteOptions::new().filename(filename).in_memory(true)),
+                ConnectionConfig::new("sqlite:////localhost/sitemap-models?mode=memory"),
             );
         })
         .with_commands(|commands, _| {

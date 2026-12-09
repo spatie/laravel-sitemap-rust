@@ -1,6 +1,6 @@
 [package]
 name = "spatie-laravel-sitemap"
-version = "0.1.3"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.99"
 description = "Create and generate XML sitemaps with ease"
@@ -22,15 +22,14 @@ features = ["laravel/database-sqlite"]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde = { version = "1", features = ["derive"] }
 spatie-crawler = "0.2.0"
-laravel = { package = "laravel-rust", version = ">=0.3.0, <1.0", default-features = false }
-spatie-laravel-package-tools = ">=0.1.8, <1.0"
+laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false }
+spatie-laravel-package-tools = ">=0.1.0, <1.0"
 thiserror = "2"
 url = "2"
 
 [dev-dependencies]
-spatie-laravel-package-tools = { version = ">=0.1.8, <1.0", features = ["database"] }
 roxmltree = "0.21"
-laravel = { package = "laravel-rust", version = ">=0.3.0, <1.0", default-features = false, features = ["database-sqlite"] }
+laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "sync"] }
 
