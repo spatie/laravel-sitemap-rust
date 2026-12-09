@@ -6,7 +6,8 @@ All notable changes to `spatie-laravel-sitemap` will be documented in this file.
 
 - Run framework and model integration tests on Laravel Rust 0.3 with package-tools 0.1.8.
 - Select SQLite explicitly when building documentation and verifying the release archive.
-- Refresh locked dependencies to remove yanked versions and security advisories.
+- Refresh locked dependencies to remove yanked versions.
+- Keep the existing chrono date types. Its unmaintained-crate advisory has no fixed release.
 
 ## 0.1.2 - Unreleased
 
