@@ -2,9 +2,8 @@
 
 use laravel::{
     Application,
-    config::database::ConnectionConfig,
+    config::database::{ConnectionConfig, SqliteOptions},
     console::{Console, clap, command},
-    db::sqlx::sqlite::SqliteConnectOptions,
     model::model,
     storage,
     testing::{MakesConsoleRequests, MakesHttpRequests},
@@ -434,7 +433,7 @@ async fn console_generates_a_served_sitemap_from_real_sqlite_models() -> laravel
     let app = Application::configure()
         .for_testing(root.path())
         .with_env("DB_CONNECTION", "sqlite")
-        .with_migrations(laravel_rust_database_macros::migrations!(
+        .with_migrations(spatie_package_tools::migrations!(
             "tests/fixtures/migrations"
         ))
         .refresh_database()
@@ -445,11 +444,7 @@ async fn console_generates_a_served_sitemap_from_real_sqlite_models() -> laravel
             config.app.url = BASE.into();
             config.database.add_connection(
                 "sqlite",
-                ConnectionConfig::sqlite(
-                    SqliteConnectOptions::new()
-                        .filename(filename)
-                        .in_memory(true),
-                ),
+                ConnectionConfig::sqlite(SqliteOptions::new().filename(filename).in_memory(true)),
             );
         })
         .with_commands(|commands, _| {

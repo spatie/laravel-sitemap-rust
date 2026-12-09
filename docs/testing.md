@@ -10,7 +10,7 @@ cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 cargo test --locked --workspace --all-targets --all-features
 cargo test --locked --workspace --doc --all-features
-cargo doc --locked --workspace --no-deps --all-features
+cargo doc --locked --workspace --no-deps --all-features --features laravel/database-sqlite
 ```
 
 Set `RUSTDOCFLAGS` to `-D warnings` when running the documentation commands. In POSIX shells, prefix each command with `RUSTDOCFLAGS='-D warnings'`. In PowerShell, first run `$env:RUSTDOCFLAGS = '-D warnings'`.
@@ -42,4 +42,4 @@ An audit requires access to the RustSec advisory database. No sibling checkout o
 
 The Chromium integration test is opt-in. On an isolated trusted network, set `SITEMAP_CHROME` to an installed browser executable and run `cargo test --locked --test http native_javascript -- --ignored`. S3 writes require the application's configured cloud account and are not exercised by the default suite.
 
-CI runs stable checks on Linux, macOS and Windows, and separate MSRV and audit jobs on Linux. Version 0.1.0 is published on crates.io. Run `cargo package --locked` to verify a registry archive without publishing it.
+CI runs stable checks on Linux, macOS and Windows, and separate MSRV and audit jobs on Linux. Run `cargo package --locked --features laravel/database-sqlite` to verify a registry archive without publishing it. Archive and documentation builds select SQLite explicitly to avoid the framework's driverless database build issue; consumers still choose their own driver.
