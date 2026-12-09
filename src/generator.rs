@@ -39,7 +39,7 @@ impl SitemapGenerator {
     /// Returns an error if the seed is not a valid HTTP(S) crawl URL.
     pub fn new(url: impl AsRef<str>) -> Result<Self> {
         let seed = url::Url::parse(url.as_ref())?;
-        Crawler::builder(seed.as_str())?;
+        let _ = Crawler::builder(seed.as_str())?;
         Ok(Self {
             seed,
             base_url: None,
@@ -76,7 +76,7 @@ impl SitemapGenerator {
     /// Returns an error if the seed is not a valid HTTP(S) crawl URL.
     pub fn set_url(mut self, url: impl AsRef<str>) -> Result<Self> {
         let seed = url::Url::parse(url.as_ref())?;
-        Crawler::builder(seed.as_str())?;
+        let _ = Crawler::builder(seed.as_str())?;
         self.seed = seed;
         Ok(self)
     }
