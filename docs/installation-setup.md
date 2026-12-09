@@ -59,7 +59,7 @@ let sitemap = app.resolve::<Sitemap>().await;
 
 The provider registers typed configuration and fresh `Sitemap`, `SitemapIndex`, and `SitemapGenerator` services. `public_directory` defaults to the application's public path. Application configuration runs after the defaults. Use `SitemapGenerator::from_config(app.config(), crawl_url)` when crawling a URL other than `app.url`. A generator is consumed by a crawl, so create one for each run. Database models and storage use the application's normal framework configuration.
 
-The provider uses `spatie-laravel-package-tools` 0.1.0 from crates.io. No GitHub token is required to install the dependencies.
+The provider uses `spatie-laravel-package-tools` 0.1.0 or newer from crates.io. Select package-tools 0.1.7 or earlier for Laravel 0.1 and 0.2, or 0.1.8 or newer for Laravel 0.3. No GitHub token is required to install the dependencies.
 
 ## Environment defaults
 

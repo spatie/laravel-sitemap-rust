@@ -8,5 +8,5 @@ cargo fmt --all -- --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-targets --all-features
 cargo test --locked --doc --all-features
-cargo doc --locked --no-deps --all-features
+cargo doc --locked --no-deps --all-features --features laravel/database-sqlite
 cargo audit
