@@ -4,7 +4,7 @@ All notable changes to `spatie-laravel-sitemap` will be documented in this file.
 
 ## 0.1.3 - 2026-12-16
 
-- Update spatie-crawler to 0.3.1, including its credential-scoping and crawl-budget fixes.
+- Allow spatie-crawler 0.3, including its credential-scoping and crawl-budget fixes, while retaining 0.2 for older Laravel SQLite dependencies.
 - Test Laravel Rust 0.4 explicitly while retaining the existing minimum framework coverage.
 
 ## 0.1.2 - Unreleased

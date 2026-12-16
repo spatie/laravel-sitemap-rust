@@ -3641,9 +3641,9 @@ dependencies = [
 
 [[package]]
 name = "spatie-crawler"
-version = "0.2.6"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd6877db11676849b8d6fbe7ef9fd24836e636592a807149206b24a4b710c48d"
+checksum = "5759c61cfd03423240c1924544e369e03669daf737431cb4a2bfa676fc119eca"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3684,7 +3684,7 @@ dependencies = [
 
 [[package]]
 name = "spatie-laravel-sitemap"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "laravel-rust",
