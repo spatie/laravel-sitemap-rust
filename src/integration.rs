@@ -70,7 +70,7 @@ impl SitemapGenerator {
 /// Register typed configuration, fresh documents and generators, and base URL validation.
 /// Application configuration and service bindings can override the package defaults.
 pub fn service_provider() -> impl ServiceProvider {
-    Package::new("sitemap")
+    Package::<SitemapConfig>::new("sitemap")
         .config(|config, env| {
             config.set(SitemapConfig::from_env(config, env));
         })
