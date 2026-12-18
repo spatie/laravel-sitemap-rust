@@ -2,6 +2,11 @@
 
 All notable changes to `spatie-laravel-sitemap` will be documented in this file.
 
+## 0.1.4 - Unreleased
+
+- Require Package Tools >=0.1.10, <1.0 and use `SitemapConfig` as the package identity to keep nested package providers distinct. The public return type remains `impl ServiceProvider`.
+- Require Laravel Rust >=0.3.0, <1.0 and test 0.3, 0.4 and the latest release.
+
 ## 0.1.3 - 2026-12-16
 
 - Allow spatie-crawler 0.3, including its credential-scoping and crawl-budget fixes, while retaining 0.2 for older Laravel SQLite dependencies.
