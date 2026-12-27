@@ -3775,7 +3775,7 @@ dependencies = [
 
 [[package]]
 name = "spatie-laravel-sitemap"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "chrono",
  "laravel-rust",
